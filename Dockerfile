@@ -19,6 +19,10 @@ RUN npm run build
 # production node_modules in a single layer.
 FROM deps AS prod-deps
 RUN npm prune --omit=dev
+# deps uses --ignore-scripts, so the Prisma schema engine was never fetched.
+# Run the engines postinstall here: otherwise `prisma migrate deploy` downloads
+# it on first container start, which needs network and delays the boot.
+RUN npm rebuild @prisma/engines --foreground-scripts
 
 FROM base AS runner
 ENV NODE_ENV=production

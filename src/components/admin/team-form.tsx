@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
-import { ArrowLeft, Loader2, Save, Trash2, Users } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowLeft, Loader2, Save, Sparkles, Trash2, Users } from 'lucide-react'
 import { AdminCard } from '@/components/admin/page-header'
 import { ImageUpload } from '@/components/admin/image-upload'
 import { TeamLogo } from '@/components/team-logo'
+import { buildTeamCoverSvg, buildTeamLogoSvg, svgToPngFile, teamArtPalette } from '@/lib/team-art'
 import { cn, hexToRgba, isSafeImageUrl } from '@/lib/utils'
 
 export type TeamFormValue = {
@@ -38,19 +39,84 @@ export const emptyTeam: TeamFormValue = {
 
 export function TeamForm({
   initial,
-  mode
+  mode,
+  seasonNumber = null
 }: {
   initial: TeamFormValue
   mode: 'create' | 'edit'
+  seasonNumber?: number | null
 }) {
   const router = useRouter()
   const [value, setValue] = useState<TeamFormValue>(initial)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [generating, setGenerating] = useState<'logo' | 'cover' | null>(null)
+  const [artError, setArtError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const artVariant = useRef(0)
 
   const set = <K extends keyof TeamFormValue>(key: K, next: TeamFormValue[K]) =>
     setValue((current) => ({ ...current, [key]: next }))
+
+  const generateArt = async (kind: 'logo' | 'cover') => {
+    if (!value.name.trim() || !value.tag.trim()) {
+      setArtError('Сначала укажите название и тег — из них строится изображение.')
+      return
+    }
+    setGenerating(kind)
+    setArtError(null)
+    try {
+      artVariant.current += 1
+      const variant = artVariant.current + Math.floor(Math.random() * 97)
+      const svgInput = {
+        name: value.name,
+        tag: value.tag,
+        city: value.city,
+        seasonNumber,
+        palette: teamArtPalette(value.accentColor),
+        variant
+      }
+      const svg = kind === 'logo' ? buildTeamLogoSvg(svgInput) : buildTeamCoverSvg(svgInput)
+      const width = kind === 'logo' ? 400 : 1600
+      const height = kind === 'logo' ? 400 : 800
+      const filename = `${value.tag.trim().toLowerCase() || 'team'}-${kind}.png`
+      const file = await svgToPngFile(svg, width, height, filename)
+
+      const form = new FormData()
+      form.append('file', file)
+      const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || typeof data.url !== 'string') {
+        setArtError(data.error || 'Не удалось загрузить изображение')
+        return
+      }
+      set(kind === 'logo' ? 'logoUrl' : 'coverUrl', data.url)
+    } catch {
+      setArtError('Не удалось сгенерировать изображение. Попробуйте ещё раз.')
+    } finally {
+      setGenerating(null)
+    }
+  }
+
+  const artButton = (kind: 'logo' | 'cover', label: string) => {
+    const ready = Boolean(value.name.trim() && value.tag.trim())
+    return (
+      <button
+        type="button"
+        onClick={() => void generateArt(kind)}
+        disabled={!ready || generating !== null || saving || deleting}
+        title={ready ? label : 'Сначала укажите название и тег'}
+        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan/80 transition hover:text-cyan disabled:cursor-not-allowed disabled:text-slate-500"
+      >
+        {generating === kind ? (
+          <Loader2 className="h-3 w-3 animate-spin" />
+        ) : (
+          <Sparkles className="h-3 w-3" />
+        )}
+        сгенерировать
+      </button>
+    )
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -256,14 +322,24 @@ export function TeamForm({
                 hint="PNG/WEBP с прозрачностью, квадрат"
                 value={value.logoUrl}
                 onChange={(url) => set('logoUrl', url)}
+                action={artButton('logo', 'Сгенерировать логотип из данных команды и акцентного цвета')}
               />
               <ImageUpload
                 label="Фото / обложка команды"
                 hint="Широкое изображение 16:9 или 2:1"
                 value={value.coverUrl}
                 onChange={(url) => set('coverUrl', url)}
+                action={artButton('cover', 'Сгенерировать обложку из данных команды и акцентного цвета')}
               />
             </div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+              генерация использует название, тег, город, сезон и акцентный цвет — логотип и обложка всегда в одной гамме
+            </p>
+            {artError && (
+              <p className="text-xs text-rose-300" role="alert">
+                {artError}
+              </p>
+            )}
           </div>
         </AdminCard>
 

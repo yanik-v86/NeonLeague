@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { AdminPageHeader } from '@/components/admin/page-header'
 import { SettingsForm } from '@/components/admin/settings-form'
+import { UploadsCleaner } from '@/components/admin/uploads-cleaner'
 import { getSettings } from '@/lib/settings'
 
 export const dynamic = 'force-dynamic'
@@ -16,6 +17,7 @@ export default async function AdminSettingsPage() {
         description="Название, даты, площадка, призовой фонд и тексты публичных экранов."
       />
       <SettingsForm initial={settings} />
+      <UploadsCleaner />
     </>
   )
 }

@@ -170,6 +170,7 @@ docker-compose.yml
 | `PATCH` | `/api/admin/matches/:id` | Счёт, статус, участники, формат, время |
 | `PATCH` | `/api/admin/settings` | Настройки события |
 | `POST` | `/api/admin/upload` | Загрузка изображения |
+| `POST` | `/api/admin/uploads/cleanup` | Удаление неиспользуемых файлов загрузок |
 | `GET` | `/api/uploads/[...path]` | Отдача загруженных изображений |
 
 Админские роуты требуют cookie `neon_admin`.
@@ -183,12 +184,18 @@ npm run db:seed       # демо-данные (идемпотентно)
 npm run db:studio     # Prisma Studio
 docker compose logs -f app
 docker compose down            # остановить
-docker compose down -v         # остановить и удалить данные (БД и uploads)
+docker compose down -v         # остановить и удалить том БД (uploads останутся в ./data/uploads)
 ```
 
 ## Замечания по эксплуатации
 
-- Данные PostgreSQL и загруженные изображения лежат в именованных volume `neon_db` и `neon_uploads`.
+- Данные PostgreSQL лежат в именованном volume `neon_db`, а загруженные изображения (логотипы,
+  обложки, сгенерированный artwork) — в bind-mount `./data/uploads` на хосте, в контейнере
+  это `/data/uploads`. Файлы видны и доступны с хоста без `docker cp`.
+- Заменённые и сгенерированные «в стол» картинки остаются на диске. Чистильщик — кнопка
+  «Настройки → Обслуживание → Очистить неиспользуемые файлы» (или
+  `POST /api/admin/uploads/cleanup`). Он удаляет файлы без ссылок в БД, а загруженные
+  меньше часа назад не трогает.
 - Для публичного домена поставьте reverse proxy (Caddy/Nginx) с HTTPS перед приложением.
 - Чтобы отключить демо-контент на чистой базе, задайте `SEED_DEMO=false`.
 - Пароль администратора хранится в переменных окружения; после изменения перезапустите контейнер.

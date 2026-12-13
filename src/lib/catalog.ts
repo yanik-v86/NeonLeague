@@ -84,6 +84,14 @@ export async function getSeasons() {
   }))
 }
 
+export async function getCurrentSeasonNumber() {
+  const season = await prisma.season.findFirst({
+    where: { isCurrent: true },
+    select: { number: true }
+  })
+  return season?.number ?? null
+}
+
 export type ScopeOptions = {
   seasonId?: string | null
   gameId?: string | null

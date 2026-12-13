@@ -302,6 +302,7 @@ data/uploads/                # локальные загрузки (в git не 
 | `PATCH` | `/api/admin/matches/:id` | Счёт, статус, участники, формат, время |
 | `GET/PATCH` | `/api/admin/settings` | Настройки события |
 | `POST` | `/api/admin/upload` | Загрузка изображения (multipart `file`) |
+| `POST` | `/api/admin/uploads/cleanup` | Удаление файлов из `UPLOAD_DIR` без ссылок в БД |
 | `GET` | `/api/uploads/[...path]` | Отдача файла из `UPLOAD_DIR` |
 
 Правила добавления эндпоинта:
@@ -397,11 +398,17 @@ export async function POST(request: Request) {
 ## Загрузки файлов
 
 - `POST /api/admin/upload`, multipart, поле `file`, лимит 6 МБ, MIME-белый список.
-- Файлы лежат в `UPLOAD_DIR` (в Docker — volume `neon_uploads`, `/data/uploads`).
+- Файлы лежат в `UPLOAD_DIR` (в Docker — bind-mount `./data/uploads` → `/data/uploads`,
+  файлы видны с хоста).
 - Возвращается `{ url: "/api/uploads/<filename>" }`; этот URL можно сохранять в
   `logoUrl`/`coverUrl`/`photoUrl`.
 - `GET /api/uploads/[...path]` защищён от path traversal и отдаёт только известные
   расширения с `Cache-Control: immutable`.
+- Старые сгенерированные/заменённые файлы остаются на диске. Чистильщик —
+  `POST /api/admin/uploads/cleanup` (кнопка в «Настройки → Обслуживание»),
+  `src/lib/uploads-cleanup.ts`: удаляет файлы, на которые не ссылаются
+  `Team.logoUrl/coverUrl`, `Player.photoUrl`, `Game.logoUrl/coverUrl` и настройки;
+  файлы моложе часа пропускает (могут быть ещё не сохранены из формы).
 - В `next.config.mjs` включён `images.unoptimized` и лимит body 10 МБ.
 
 ## Docker и эксплуатация
@@ -411,7 +418,7 @@ export async function POST(request: Request) {
 - В runner копируются `.next`, `public`, `prisma`, `server.mjs`, `docker-entrypoint.sh`.
 - Entrypoint: `prisma migrate deploy` → идемпотентный сид → `exec` CMD (`node server.mjs`).
 - Compose: сервис `db` (PostgreSQL 16, healthcheck) и `app` (зависит от здоровой БД,
-  healthcheck на `/api/health`). Volume: `neon_db`, `neon_uploads`.
+  healthcheck на `/api/health`). Volume: `neon_db`; uploads — bind-mount `./data/uploads`.
 - Для публичного домена нужен reverse proxy с HTTPS (Caddy/Nginx) и `COOKIE_SECURE=true`.
 - Приложение stateful из-за Socket.IO и in-memory rate limit: масштабирование в несколько
   реплик потребует sticky sessions и внешнего адаптера Socket.IO (сейчас не настроено).

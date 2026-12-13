@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react'
 import { cn, isSafeImageUrl } from '@/lib/utils'
@@ -12,6 +13,7 @@ type Props = {
   className?: string
   previewClassName?: string
   compact?: boolean
+  action?: ReactNode
 }
 
 export function ImageUpload({
@@ -21,7 +23,8 @@ export function ImageUpload({
   onChange,
   className,
   previewClassName,
-  compact = false
+  compact = false,
+  action
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
@@ -60,9 +63,12 @@ export function ImageUpload({
   return (
     <div className={className}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
-          {label}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
+            {label}
+          </span>
+          {action}
+        </div>
         {value && (
           <button
             type="button"
