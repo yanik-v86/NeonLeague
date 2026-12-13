@@ -424,8 +424,14 @@ export async function POST(request: Request) {
 
 ## Docker и эксплуатация
 
-- Multi-stage `Dockerfile`: `deps` → `builder` (`prisma generate` + `next build`) →
-  `prod-deps` (`npm prune --omit=dev`) → `runner` (non-root `node`).
+- Multi-stage `Dockerfile`: `deps` (`npm ci`) → `prod-deps` (`npm prune --omit=dev` +
+  `prisma generate`, зависит только от lockfile и схемы) и `builder` (`next build`) →
+  `runner` (non-root `node`).
+- `npm`-стор и `.next/cache` живут в BuildKit cache mounts (`--mount=type=cache`), поэтому
+  повторная сборка после правки кода не перекачивает пакеты и не пересобирает всё с нуля,
+  а слой `node_modules` переиспользуется между сборками (меняется только `.next`).
+  Prisma-движки генерируются в `prod-deps`, так что `prisma migrate deploy` при старте
+  контейнера работает без сети.
 - В runner копируются `.next`, `public`, `prisma`, `server.mjs`, `docker-entrypoint.sh`.
 - Entrypoint: `prisma migrate deploy` → идемпотентный сид → `exec` CMD (`node server.mjs`).
 - Compose: сервис `db` (PostgreSQL 16, healthcheck) и `app` (зависит от здоровой БД,

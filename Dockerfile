@@ -7,22 +7,31 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
+# The npm tarball store lives in a cache mount, so it neither re-downloads on
+# every lockfile change nor ends up in the image.
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund
 
-FROM base AS builder
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN npx prisma generate
-RUN npm run build
-
-# Prune dev dependencies in a throwaway stage so the final image only gets the
-# production node_modules in a single layer.
+# Production dependencies + generated Prisma client. This stage only depends on
+# the lockfile and the schema, so Docker reuses its layer between code changes
+# and only `.next` has to be rewritten in the final image.
 FROM deps AS prod-deps
-RUN npm prune --omit=dev
-# deps uses --ignore-scripts, so the Prisma schema engine was never fetched.
-# Run the engines postinstall here: otherwise `prisma migrate deploy` downloads
-# it on first container start, which needs network and delays the boot.
-RUN npm rebuild @prisma/engines --foreground-scripts
+# `prisma generate` validates the datasource in the schema; no real DB is used.
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=cache,target=/root/.cache/prisma \
+    npm prune --omit=dev --no-audit --no-fund \
+ && npx prisma generate
+
+FROM deps AS builder
+COPY . .
+# `.next/cache` keeps the SWC/webpack incremental data and `~/.cache/prisma`
+# the downloaded engines between builds. Both are cache mounts (not image
+# layers), which is what makes rebuilds after a code change much faster.
+RUN --mount=type=cache,target=/app/.next/cache \
+    --mount=type=cache,target=/root/.cache/prisma \
+    npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -32,7 +41,6 @@ ENV HOSTNAME=0.0.0.0
 
 COPY --chown=node:node package.json package-lock.json ./
 COPY --chown=node:node --from=prod-deps /app/node_modules ./node_modules
-COPY --chown=node:node --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 RUN mkdir -p /data/uploads && chown node:node /data/uploads
 
 COPY --chown=node:node --from=builder /app/.next ./.next
