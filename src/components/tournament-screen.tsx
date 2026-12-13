@@ -291,77 +291,92 @@ function Bracket({
 
       <div
         className={cn(
-          'bracket-matrix scrollbar-thin overflow-x-auto',
-          expanded && 'min-h-0 flex-1 overflow-y-auto'
+          'bracket-matrix relative overflow-hidden',
+          expanded && 'min-h-0 flex-1'
         )}
       >
         <div
+          aria-hidden
+          className="bracket-lights pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <span className="bracket-light bracket-light-cyan" />
+          <span className="bracket-light bracket-light-magenta" />
+          <span className="bracket-light bracket-light-lime" />
+        </div>
+        <div
           className={cn(
-            'flex min-w-max gap-3 px-4 pb-6 pt-4 sm:gap-5 sm:px-6',
-            expanded && 'min-h-full py-6'
+            'scrollbar-thin relative z-[1] h-full overflow-x-auto',
+            expanded && 'overflow-y-auto'
           )}
         >
-          {tournament.rounds.map((round, roundIndex) => {
-            const isFinal = roundIndex === tournament.rounds.length - 1
-            return (
-              <div
-                key={round.round}
-                className={cn(
-                  'flex shrink-0 flex-col',
-                  expanded
-                    ? 'w-[280px] sm:w-[320px] lg:w-[360px]'
-                    : 'w-[248px] sm:w-[276px]'
-                )}
-              >
+          <div
+            className={cn(
+              'flex min-w-max gap-3 px-4 pb-6 pt-4 sm:gap-5 sm:px-6',
+              expanded && 'min-h-full py-6'
+            )}
+          >
+            {tournament.rounds.map((round, roundIndex) => {
+              const isFinal = roundIndex === tournament.rounds.length - 1
+              return (
                 <div
+                  key={round.round}
                   className={cn(
-                    'mb-3 flex h-[52px] items-end justify-between border-b pb-2',
-                    isFinal ? 'border-magenta/25' : 'border-white/[0.08]'
+                    'flex shrink-0 flex-col',
+                    expanded
+                      ? 'w-[280px] sm:w-[320px] lg:w-[360px]'
+                      : 'w-[248px] sm:w-[276px]'
                   )}
                 >
-                  <div>
-                    <div
-                      className={cn(
-                        'font-mono text-[11px] uppercase tracking-[0.22em]',
-                        isFinal ? 'text-magenta/80' : 'text-cyan/75'
-                      )}
-                    >
-                      round {String(round.round).padStart(2, '0')}
+                  <div
+                    className={cn(
+                      'mb-3 flex h-[52px] items-end justify-between border-b pb-2',
+                      isFinal ? 'border-magenta/25' : 'border-white/[0.08]'
+                    )}
+                  >
+                    <div>
+                      <div
+                        className={cn(
+                          'font-mono text-[11px] uppercase tracking-[0.22em]',
+                          isFinal ? 'text-magenta/80' : 'text-cyan/75'
+                        )}
+                      >
+                        round {String(round.round).padStart(2, '0')}
+                      </div>
+                      <div
+                        className={cn(
+                          'mt-0.5 font-display text-[11px] font-bold uppercase tracking-[0.12em]',
+                          isFinal ? 'text-magenta-300' : 'text-slate-300'
+                        )}
+                      >
+                        {round.label}
+                      </div>
                     </div>
-                    <div
-                      className={cn(
-                        'mt-0.5 font-display text-[11px] font-bold uppercase tracking-[0.12em]',
-                        isFinal ? 'text-magenta-300' : 'text-slate-300'
-                      )}
-                    >
-                      {round.label}
-                    </div>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                      {round.matches.length} {round.matches.length === 1 ? 'match' : 'matches'}
+                    </span>
                   </div>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                    {round.matches.length} {round.matches.length === 1 ? 'match' : 'matches'}
-                  </span>
-                </div>
 
-                <div
-                  className={cn(
-                    'flex flex-col justify-around gap-3 py-1',
-                    expanded && 'flex-1 justify-around'
-                  )}
-                  style={{ minHeight: bracketHeight }}
-                >
-                  {round.matches.map((match) => (
-                    <MatchCard
-                      key={match.id}
-                      match={match}
-                      isFinal={isFinal}
-                      showConnector={!isFinal}
-                      onOpenTeam={onOpenTeam}
-                    />
-                  ))}
+                  <div
+                    className={cn(
+                      'flex flex-col justify-around gap-3 py-1',
+                      expanded && 'flex-1 justify-around'
+                    )}
+                    style={{ minHeight: bracketHeight }}
+                  >
+                    {round.matches.map((match) => (
+                      <MatchCard
+                        key={match.id}
+                        match={match}
+                        isFinal={isFinal}
+                        showConnector={!isFinal}
+                        onOpenTeam={onOpenTeam}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -353,6 +353,104 @@
     background-position: 0 0, 0 0, -1px -1px, -1px -1px;
   }
 
+  /* Barely-there drifting glows above the grid, behind the bracket cards. */
+  .bracket-light {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(38px);
+    opacity: 0.3;
+    animation-duration: 44s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    will-change: transform, opacity;
+  }
+
+  .bracket-light-cyan {
+    left: 4%;
+    top: 8%;
+    width: 240px;
+    height: 240px;
+    background: radial-gradient(circle, rgb(var(--cyan) / 0.22), transparent 68%);
+    animation-name: bracket-drift-a;
+  }
+
+  .bracket-light-magenta {
+    left: 58%;
+    top: 46%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgb(var(--magenta) / 0.18), transparent 70%);
+    animation-name: bracket-drift-b;
+    animation-duration: 52s;
+  }
+
+  .bracket-light-lime {
+    left: 28%;
+    top: 64%;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgb(var(--lime) / 0.14), transparent 72%);
+    animation-name: bracket-drift-c;
+    animation-duration: 60s;
+  }
+
+  [data-theme='light'] .bracket-light {
+    opacity: 0.2;
+    filter: blur(44px);
+  }
+
+  @keyframes bracket-drift-a {
+    0% {
+      transform: translate3d(-14%, -10%, 0) scale(0.9);
+      opacity: 0.24;
+    }
+    50% {
+      transform: translate3d(22%, 26%, 0) scale(1.08);
+      opacity: 0.38;
+    }
+    100% {
+      transform: translate3d(48%, 8%, 0) scale(0.96);
+      opacity: 0.28;
+    }
+  }
+
+  @keyframes bracket-drift-b {
+    0% {
+      transform: translate3d(10%, 14%, 0) scale(0.94);
+      opacity: 0.28;
+    }
+    50% {
+      transform: translate3d(-24%, -18%, 0) scale(1.1);
+      opacity: 0.4;
+    }
+    100% {
+      transform: translate3d(-38%, 12%, 0) scale(0.9);
+      opacity: 0.22;
+    }
+  }
+
+  @keyframes bracket-drift-c {
+    0% {
+      transform: translate3d(-18%, 12%, 0) scale(1);
+      opacity: 0.2;
+    }
+    50% {
+      transform: translate3d(26%, -22%, 0) scale(1.12);
+      opacity: 0.32;
+    }
+    100% {
+      transform: translate3d(8%, -40%, 0) scale(0.94);
+      opacity: 0.24;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bracket-light {
+      animation: none;
+    }
+  }
+
   .text-balance {
     text-wrap: balance;
   }
