@@ -52,18 +52,12 @@ const config: Config = {
         },
         ember: '#fb923c'
       },
-      // Orbitron and Rajdhani ship Latin glyphs only, so Cyrillic text would
-      // otherwise fall back to the OS UI font. The second family in each stack
-      // covers Cyrillic through its own unicode-range subset.
+      // Orbitron is Latin-only, so Cyrillic headings fall through to Russo One
+      // (its own unicode-range subset). Body copy is monospace everywhere: a
+      // single family keeps Latin and Cyrillic identical across the UI.
       fontFamily: {
         display: ['Orbitron', '"Russo One"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        sans: [
-          'Rajdhani',
-          '"Exo 2 Variable"',
-          'ui-sans-serif',
-          'system-ui',
-          'sans-serif'
-        ],
+        sans: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
       },
       boxShadow: {

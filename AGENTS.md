@@ -357,11 +357,11 @@ export async function POST(request: Request) {
 - Все цвета — через CSS-переменные в `src/app/globals.css` и маппинг в `tailwind.config.ts`.
   Темы переключаются атрибутом `data-theme="dark|light"` на `<html>`; выбор хранится в
   `localStorage` под ключом `neon-league-theme` (скрипт в `app/layout.tsx`).
-- Шрифты: `font-display` — Orbitron, `font-sans` — Rajdhani, `font-mono` — JetBrains Mono
-  (подключены локально через `@fontsource`). Orbitron и Rajdhani содержат только латиницу,
-  поэтому вторыми в стеке стоят кириллические пары: `Russo One` (display) и
-  `Exo 2 Variable` (sans). Кириллица подхватывается их `unicode-range`-сабсетами, так что
-  русский текст не падает в системный шрифт. Типографика — uppercase + tracking для
+- Шрифты: `font-display` — Orbitron (кириллица — `Russo One`), `font-sans` и `font-mono` —
+  `JetBrains Mono` (подключены локально через `@fontsource`). Основной текст моноширинный
+  намеренно: одна семья для латиницы и кириллицы, иначе шрифты в интерфейсе расходятся.
+  Orbitron содержит только латиницу, поэтому кириллические заголовки подхватывает
+  `Russo One` через `unicode-range`-сабсет. Типографика — uppercase + tracking для
   техничных подписей.
 - Готовые классы из `globals.css`: `.container-wide`, `.panel`, `.panel-solid`, `.panel-hover`,
   `.hud-corners`, `.cyber-clip`, `.eyebrow`, `.label`, `.input`, `.select`, `.textarea`, `.btn`,

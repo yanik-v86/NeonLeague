@@ -2,18 +2,16 @@ import type { Metadata, Viewport } from 'next'
 import '@fontsource/orbitron/500.css'
 import '@fontsource/orbitron/700.css'
 import '@fontsource/orbitron/900.css'
-import '@fontsource/rajdhani/400.css'
-import '@fontsource/rajdhani/500.css'
-import '@fontsource/rajdhani/600.css'
-import '@fontsource/rajdhani/700.css'
-import '@fontsource/jetbrains-mono/400.css'
-import '@fontsource/jetbrains-mono/500.css'
-import '@fontsource/jetbrains-mono/700.css'
-// Cyrillic companions: Rajdhani/Orbitron are Latin-only, so these take over
-// for Russian text via their cyrillic unicode-range subsets.
-import '@fontsource-variable/exo-2/wght.css'
-import '@fontsource-variable/exo-2/wght-italic.css'
+// Cyrillic companion for the Latin-only Orbitron headings.
 import '@fontsource/russo-one/400.css'
+// Body copy and labels share the monospace family, so Cyrillic and Latin always
+// match. Italic faces are used by team mottos.
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/400-italic.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/500-italic.css'
+import '@fontsource/jetbrains-mono/600.css'
+import '@fontsource/jetbrains-mono/700.css'
 import './globals.css'
 
 export const metadata: Metadata = {
