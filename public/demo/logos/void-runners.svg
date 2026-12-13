@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c1424"/>
+      <stop offset="1" stop-color="#04060d"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e879f9" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#e879f9" stop-opacity="0.25"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#e879f9" stroke-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <path d="M200 20 L356 110 L356 290 L200 380 L44 290 L44 110 Z" fill="url(#bg)" stroke="url(#line)" stroke-width="3"/>
+  <path d="M200 34 L344 116 L344 284 L200 366 L56 284 L56 116 Z" fill="none" stroke="#e879f9" stroke-opacity="0.28"/>
+  <path d="M200 20 L356 110 L356 290 L200 380 L44 290 L44 110 Z" fill="url(#grid)" opacity="0.8"/>
+  <path d="M78 144 L78 116 L96 116 M322 144 L322 116 L304 116 M78 256 L78 284 L96 284 M322 256 L322 284 L304 284" fill="none" stroke="#e879f9" stroke-width="3" filter="url(#glow)"/>
+  <path d="M108 214 L140 198 L140 166 L172 148" fill="none" stroke="#e879f9" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M292 214 L260 198 L260 166 L228 148" fill="none" stroke="#e879f9" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="200" cy="200" r="112" fill="none" stroke="#e879f9" stroke-opacity="0.15" stroke-dasharray="3 10"/>
+  <text x="200" y="238" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="112" font-weight="900" fill="#e879f9" letter-spacing="2" filter="url(#glow)">VR</text>
+  <text x="200" y="286" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#94a3b8" letter-spacing="9">ESPORTS</text>
+  <text x="200" y="104" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#e879f9" fill-opacity="0.7" letter-spacing="5">SEASON 04</text>
+</svg>

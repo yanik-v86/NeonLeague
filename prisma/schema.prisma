@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TournamentStatus {
+  DRAFT
+  LIVE
+  FINISHED
+}
+
+enum MatchStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+}
+
+model Team {
+  id           String       @id @default(cuid())
+  name         String
+  tag          String
+  city         String?
+  motto        String?
+  description  String?
+  logoUrl      String?
+  coverUrl     String?
+  accentColor  String       @default("#22d3ee")
+  captain      String?
+  seed         Int?
+  socials      Json?
+  players      Player[]
+  pointEvents  PointEvent[]
+  homeMatches  Match[]      @relation("TeamA")
+  awayMatches  Match[]      @relation("TeamB")
+  wonMatches   Match[]      @relation("Winner")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([seed])
+}
+
+model Player {
+  id          String       @id @default(cuid())
+  nickname    String
+  fullName    String?
+  role        String?
+  country     String?
+  photoUrl    String?
+  isActive    Boolean      @default(true)
+  teamId      String?
+  team        Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  pointEvents PointEvent[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([teamId])
+}
+
+model PointEvent {
+  id        String   @id @default(cuid())
+  amount    Int
+  reason    String?
+  category  String   @default("AWARD")
+  teamId    String?
+  team      Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  playerId  String?
+  player    Player?  @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  matchId   String?  @unique
+  match     Match?   @relation("MatchAward", fields: [matchId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([teamId])
+  @@index([playerId])
+  @@index([createdAt])
+}
+
+model Tournament {
+  id          String           @id @default(cuid())
+  name        String
+  subtitle    String?
+  status      TournamentStatus @default(DRAFT)
+  bracketSize Int              @default(8)
+  winPoints   Int              @default(3)
+  matches     Match[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Match {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  round        Int
+  slot         Int
+  teamAId      String?
+  teamA        Team?      @relation("TeamA", fields: [teamAId], references: [id], onDelete: SetNull)
+  teamBId      String?
+  teamB        Team?      @relation("TeamB", fields: [teamBId], references: [id], onDelete: SetNull)
+  scoreA       Int?
+  scoreB       Int?
+  winnerId     String?
+  winner       Team?       @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  status       MatchStatus @default(SCHEDULED)
+  isBye        Boolean      @default(false)
+  bestOf       Int          @default(1)
+  scheduledAt  DateTime?
+  award        PointEvent?  @relation("MatchAward")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([tournamentId, round, slot])
+  @@index([tournamentId, round])
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

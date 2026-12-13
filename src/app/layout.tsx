@@ -1,0 +1,39 @@
+import type { Metadata, Viewport } from 'next'
+import '@fontsource/orbitron/500.css'
+import '@fontsource/orbitron/700.css'
+import '@fontsource/orbitron/900.css'
+import '@fontsource/rajdhani/400.css'
+import '@fontsource/rajdhani/500.css'
+import '@fontsource/rajdhani/600.css'
+import '@fontsource/rajdhani/700.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/700.css'
+import './globals.css'
+
+export const metadata: Metadata = {
+  title: {
+    default: process.env.NEXT_PUBLIC_APP_NAME || 'NEON LEAGUE',
+    template: `%s · ${process.env.NEXT_PUBLIC_APP_NAME || 'NEON LEAGUE'}`
+  },
+  description:
+    'Турнирный лидерборд в реальном времени: команды, индивидуальный зачёт и сетка плей-офф.',
+  robots: { index: false, follow: false }
+}
+
+export const viewport: Viewport = {
+  themeColor: '#04060d',
+  colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1
+}
+
+export default function RootLayout({
+  children
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="ru">
+      <body>{children}</body>
+    </html>
+  )
+}

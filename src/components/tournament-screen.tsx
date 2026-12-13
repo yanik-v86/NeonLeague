@@ -1,0 +1,587 @@
+'use client'
+
+import Link from 'next/link'
+import useSWR from 'swr'
+import {
+  CalendarDays,
+  ChevronRight,
+  Crown,
+  GitBranch,
+  MapPin,
+  Radio,
+  Sparkles,
+  Swords,
+  Trophy,
+  Zap
+} from 'lucide-react'
+import { LiveBadge } from '@/components/realtime-provider'
+import { TeamLogo } from '@/components/team-logo'
+import type { AppSettings } from '@/lib/settings'
+import type { MatchView, TournamentData } from '@/lib/types'
+import { cn, fmtDate, hexToRgba } from '@/lib/utils'
+
+const fetcher = (url: string) => fetch(url).then((response) => response.json())
+
+function StatusPill({ status }: { status: MatchView['status'] }) {
+  if (status === 'LIVE') {
+    return (
+      <span className="inline-flex items-center gap-1.5 border border-cyan/35 bg-cyan/10 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-cyan">
+        <span className="h-1 w-1 animate-pulse-dot rounded-full bg-cyan" />
+        live
+      </span>
+    )
+  }
+  if (status === 'FINISHED') {
+    return (
+      <span className="inline-flex items-center border border-lime/25 bg-lime/[0.07] px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-lime">
+        done
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center border border-white/10 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-slate-500">
+      soon
+    </span>
+  )
+}
+
+function MatchTeamRow({
+  team,
+  score,
+  winner,
+  live,
+  placeholder
+}: {
+  team: MatchView['teamA']
+  score: number | null
+  winner: boolean
+  live: boolean
+  placeholder: string
+}) {
+  if (!team) {
+    return (
+      <div className="flex items-center gap-2 border border-dashed border-white/[0.06] bg-white/[0.01] px-2 py-1.5">
+        <span className="h-6 w-6 border border-dashed border-white/10" />
+        <span className="flex-1 truncate font-mono text-[9px] uppercase tracking-[0.18em] text-slate-700">
+          {placeholder}
+        </span>
+        <span className="font-mono text-xs tabular-nums text-slate-800">—</span>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-2 border px-2 py-1.5 transition-colors',
+        winner
+          ? 'border-white/10 bg-white/[0.05]'
+          : 'border-transparent bg-white/[0.015] opacity-75'
+      )}
+      style={
+        winner
+          ? { boxShadow: `inset 2px 0 0 ${team.accentColor}` }
+          : undefined
+      }
+    >
+      <TeamLogo
+        name={team.name}
+        tag={team.tag}
+        logoUrl={team.logoUrl}
+        accentColor={team.accentColor}
+        className="h-6 w-6 rounded-[2px]"
+      />
+      <span
+        className={cn(
+          'min-w-0 flex-1 truncate font-display text-[9px] font-bold uppercase tracking-[0.06em]',
+          winner ? 'text-white' : 'text-slate-400'
+        )}
+      >
+        {team.name}
+      </span>
+      <span
+        className={cn(
+          'min-w-[18px] text-right font-mono text-sm font-bold tabular-nums',
+          winner ? 'text-white' : live ? 'text-cyan/80' : 'text-slate-500'
+        )}
+      >
+        {score ?? '—'}
+      </span>
+    </div>
+  )
+}
+
+function MatchCard({
+  match,
+  isFinal,
+  showConnector
+}: {
+  match: MatchView
+  isFinal: boolean
+  showConnector: boolean
+}) {
+  const finished = match.status === 'FINISHED'
+  const live = match.status === 'LIVE'
+  const accent = match.teamA?.accentColor || match.teamB?.accentColor || '#22d3ee'
+
+  return (
+    <div
+      className={cn(
+        'group relative border bg-[#070c17]/90 p-2 transition-all duration-300 hover:z-10 hover:-translate-y-0.5',
+        live
+          ? 'border-cyan/40 shadow-[0_0_24px_rgba(34,211,238,0.1)]'
+          : isFinal
+            ? 'border-magenta/30'
+            : 'border-white/[0.08] hover:border-white/20'
+      )}
+    >
+      {showConnector && (
+        <span className="pointer-events-none absolute left-full top-1/2 hidden h-px w-3 bg-gradient-to-r from-cyan/40 to-transparent sm:block" />
+      )}
+      <div className="flex items-center justify-between gap-2 px-0.5 pb-1.5">
+        <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+          match {String(match.slot + 1).padStart(2, '0')}
+          {match.isBye ? ' · bye' : ''}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {isFinal && (
+            <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-magenta/80">
+              bo{match.bestOf}
+            </span>
+          )}
+          <StatusPill status={match.status} />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <MatchTeamRow
+          team={match.teamA}
+          score={match.scoreA}
+          winner={finished && match.winnerId === match.teamA?.id}
+          live={live}
+          placeholder="ожидание"
+        />
+        <MatchTeamRow
+          team={match.teamB}
+          score={match.scoreB}
+          winner={finished && match.winnerId === match.teamB?.id}
+          live={live}
+          placeholder="ожидание"
+        />
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
+        <span className="truncate font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+          {match.scheduledAt ? `${fmtDate(match.scheduledAt, true)} MSK` : 'время уточняется'}
+        </span>
+        {!isFinal && (
+          <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
+            bo{match.bestOf}
+          </span>
+        )}
+      </div>
+      <span
+        className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${hexToRgba(accent, live ? 0.9 : 0.35)}, transparent)`
+        }}
+      />
+    </div>
+  )
+}
+
+function Bracket({ tournament }: { tournament: TournamentData }) {
+  const firstRoundMatches = tournament.rounds[0]?.matches.length ?? 4
+  const bracketHeight = Math.max(540, firstRoundMatches * 142)
+
+  return (
+    <div className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-3">
+          <GitBranch className="h-4 w-4 text-cyan" />
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+            bracket matrix
+          </span>
+          <span className="hidden font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600 sm:inline">
+            single elimination
+          </span>
+        </div>
+        <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
+          scroll horizontally →
+        </span>
+      </div>
+
+      <div className="scrollbar-thin overflow-x-auto">
+        <div className="flex min-w-max gap-3 px-4 pb-6 pt-4 sm:gap-5 sm:px-6">
+          {tournament.rounds.map((round, roundIndex) => {
+            const isFinal = roundIndex === tournament.rounds.length - 1
+            return (
+              <div
+                key={round.round}
+                className="flex w-[248px] shrink-0 flex-col sm:w-[276px]"
+              >
+                <div
+                  className={cn(
+                    'mb-3 flex h-[52px] items-end justify-between border-b pb-2',
+                    isFinal ? 'border-magenta/25' : 'border-white/[0.08]'
+                  )}
+                >
+                  <div>
+                    <div
+                      className={cn(
+                        'font-mono text-[8px] uppercase tracking-[0.22em]',
+                        isFinal ? 'text-magenta/60' : 'text-cyan/50'
+                      )}
+                    >
+                      round {String(round.round).padStart(2, '0')}
+                    </div>
+                    <div
+                      className={cn(
+                        'mt-0.5 font-display text-[10px] font-bold uppercase tracking-[0.12em]',
+                        isFinal ? 'text-magenta-300' : 'text-slate-300'
+                      )}
+                    >
+                      {round.label}
+                    </div>
+                  </div>
+                  <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+                    {round.matches.length} {round.matches.length === 1 ? 'match' : 'matches'}
+                  </span>
+                </div>
+
+                <div
+                  className="flex flex-col justify-around gap-3 py-1"
+                  style={{ minHeight: bracketHeight }}
+                >
+                  {round.matches.map((match) => (
+                    <MatchCard
+                      key={match.id}
+                      match={match}
+                      isFinal={isFinal}
+                      showConnector={!isFinal}
+                    />
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ChampionBanner({ tournament }: { tournament: TournamentData }) {
+  if (!tournament.champion) return null
+  const champion = tournament.champion
+  return (
+    <div
+      className="relative mb-5 overflow-hidden border p-5 sm:p-6"
+      style={{
+        borderColor: hexToRgba(champion.accentColor, 0.45),
+        background: `radial-gradient(ellipse 80% 120% at 85% 0%, ${hexToRgba(champion.accentColor, 0.18)}, transparent 60%), rgba(8,13,25,0.9)`
+      }}
+    >
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/60 to-transparent" />
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <div
+              className="absolute inset-0 m-auto h-20 w-20 rounded-full blur-2xl"
+              style={{ backgroundColor: hexToRgba(champion.accentColor, 0.28) }}
+            />
+            <TeamLogo
+              name={champion.name}
+              tag={champion.tag}
+              logoUrl={champion.logoUrl}
+              accentColor={champion.accentColor}
+              className="relative h-20 w-20 rounded-md sm:h-24 sm:w-24"
+            />
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-2 border border-amber-300/30 bg-amber-300/[0.07] px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-amber-200">
+              <Crown className="h-3 w-3" />
+              champion
+            </div>
+            <h3 className="mt-2 font-display text-2xl font-black uppercase tracking-[0.06em] text-white sm:text-3xl">
+              {champion.name}
+            </h3>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+              Победитель турнира · {tournament.name}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
+          <Sparkles className="h-4 w-4 text-amber-300/70" />
+          {tournament.finishedAt ? `final ${fmtDate(tournament.finishedAt, true)} MSK` : 'grand final'}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ResultsList({ tournament }: { tournament: TournamentData }) {
+  const finished = tournament.rounds
+    .flatMap((round) => round.matches.map((match) => ({ match, round })))
+    .filter(({ match }) => match.status === 'FINISHED' && !match.isBye)
+    .sort((a, b) => {
+      const at = a.match.scheduledAt ? new Date(a.match.scheduledAt).getTime() : 0
+      const bt = b.match.scheduledAt ? new Date(b.match.scheduledAt).getTime() : 0
+      return bt - at
+    })
+    .slice(0, 6)
+
+  return (
+    <div className="panel overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+          результаты
+        </span>
+        <Trophy className="h-4 w-4 text-cyan/60" />
+      </div>
+      {finished.length ? (
+        <div className="divide-y divide-white/[0.04]">
+          {finished.map(({ match, round }) => (
+            <div key={match.id} className="flex items-center gap-3 px-4 py-3">
+              <span className="w-10 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+                {round.shortLabel}
+              </span>
+              <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                <span
+                  className={cn(
+                    'truncate font-display text-[9px] uppercase tracking-[0.08em]',
+                    match.winnerId === match.teamA?.id ? 'text-white' : 'text-slate-500'
+                  )}
+                >
+                  {match.teamA?.name || '—'}
+                </span>
+                <span className="font-mono text-sm font-bold tabular-nums text-cyan">
+                  {match.scoreA ?? 0}
+                </span>
+              </div>
+              <span className="font-mono text-[9px] text-slate-700">:</span>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="font-mono text-sm font-bold tabular-nums text-cyan">
+                  {match.scoreB ?? 0}
+                </span>
+                <span
+                  className={cn(
+                    'truncate font-display text-[9px] uppercase tracking-[0.08em]',
+                    match.winnerId === match.teamB?.id ? 'text-white' : 'text-slate-500'
+                  )}
+                >
+                  {match.teamB?.name || '—'}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="px-4 py-8 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
+          Матчи ещё не завершены
+        </div>
+      )}
+    </div>
+  )
+}
+
+function IntelPanel({
+  tournament,
+  settings
+}: {
+  tournament: TournamentData
+  settings: AppSettings
+}) {
+  const liveMatches = tournament.rounds
+    .flatMap((round) => round.matches)
+    .filter((match) => match.status === 'LIVE').length
+  const finishedMatches = tournament.rounds
+    .flatMap((round) => round.matches)
+    .filter((match) => match.status === 'FINISHED' && !match.isBye).length
+  const totalMatches = tournament.rounds
+    .flatMap((round) => round.matches)
+    .filter((match) => !match.isBye).length
+
+  return (
+    <div className="panel relative overflow-hidden p-5 sm:p-6">
+      <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-cyan/[0.06] blur-3xl" />
+      <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+        <Swords className="h-4 w-4 text-cyan" />
+        tournament intel
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
+        <Info label="Формат" value="Single elimination" />
+        <Info label="Сетка" value={`${tournament.bracketSize} команд`} />
+        <Info label="Матчей" value={`${finishedMatches} / ${totalMatches}`} />
+        <Info label="Live" value={`${liveMatches} матча`} accent />
+        <Info label="За победу" value={`+${tournament.winPoints} баллов`} />
+        <Info label="Финал" value={tournament.finishedAt ? 'завершён' : 'впереди'} />
+      </div>
+      <div className="mt-5 border-t border-white/[0.06] pt-4">
+        <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
+          <CalendarDays className="h-3.5 w-3.5 text-cyan/60" />
+          {settings.eventDates}
+        </div>
+        <div className="mt-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
+          <MapPin className="h-3.5 w-3.5 text-cyan/60" />
+          {settings.venue}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Info({
+  label,
+  value,
+  accent
+}: {
+  label: string
+  value: string
+  accent?: boolean
+}) {
+  return (
+    <div>
+      <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+        {label}
+      </div>
+      <div
+        className={cn(
+          'mt-1 font-display text-xs font-bold uppercase tracking-[0.06em]',
+          accent ? 'text-cyan' : 'text-slate-200'
+        )}
+      >
+        {value}
+      </div>
+    </div>
+  )
+}
+
+export function TournamentScreen({
+  initialData,
+  settings
+}: {
+  initialData: TournamentData | null
+  settings: AppSettings
+}) {
+  const { data } = useSWR<{ tournament: TournamentData | null }>(
+    '/api/public/tournament',
+    fetcher,
+    {
+      fallbackData: { tournament: initialData },
+      refreshInterval: 15000,
+      revalidateOnFocus: true,
+      keepPreviousData: true
+    }
+  )
+  const tournament = data?.tournament ?? null
+  const hasBracket = Boolean(tournament?.rounds.some((round) => round.matches.length))
+
+  return (
+    <div className="container-wide relative z-10 pb-10 pt-8 sm:pt-10">
+      <section>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="eyebrow inline-flex items-center gap-2">
+                <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-magenta" />
+                playoff grid // road to the final
+              </span>
+              <LiveBadge />
+            </div>
+            <h1 className="mt-4 font-display text-[clamp(2.2rem,5.6vw,4.4rem)] font-black uppercase leading-[0.95]">
+              <span className="bg-gradient-to-r from-white via-cyan-100 to-magenta-300 bg-clip-text text-transparent">
+                Tournament Grid
+              </span>
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm uppercase tracking-[0.14em] text-slate-400 sm:text-base">
+              {tournament?.subtitle || 'Плей-офф · путь команд до гранд-финала'}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
+                <GitBranch className="h-3.5 w-3.5 text-cyan/70" />
+                {tournament ? `${tournament.bracketSize} teams · single elimination` : 'сетка не сформирована'}
+              </span>
+              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
+                <Zap className="h-3.5 w-3.5 text-lime/70" />+{tournament?.winPoints ?? 0} pts / win
+              </span>
+              {tournament && (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em]',
+                    tournament.status === 'LIVE'
+                      ? 'border-cyan/30 bg-cyan/[0.06] text-cyan'
+                      : tournament.status === 'FINISHED'
+                        ? 'border-lime/30 bg-lime/[0.06] text-lime'
+                        : 'border-white/10 bg-white/[0.03] text-slate-400'
+                  )}
+                >
+                  <Radio className="h-3.5 w-3.5" />
+                  {tournament.status === 'LIVE'
+                    ? 'tournament live'
+                    : tournament.status === 'FINISHED'
+                      ? 'completed'
+                      : 'draft'}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:max-w-md">
+            <div className="border border-white/[0.08] bg-panel/50 px-4 py-3">
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+                champion
+              </div>
+              <div className="mt-1 truncate font-display text-sm font-bold uppercase tracking-[0.08em] text-slate-200">
+                {tournament?.champion?.name || 'TBD'}
+              </div>
+            </div>
+            <div className="border border-white/[0.08] bg-panel/50 px-4 py-3">
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+                status
+              </div>
+              <div className="mt-1 font-display text-sm font-bold uppercase tracking-[0.08em] text-cyan">
+                {tournament?.status === 'FINISHED'
+                  ? 'FINISHED'
+                  : tournament?.status === 'LIVE'
+                    ? 'LIVE NOW'
+                    : tournament
+                      ? 'DRAFT'
+                      : '—'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="divider-gradient my-8" />
+
+      {tournament && <ChampionBanner tournament={tournament} />}
+
+      {tournament && hasBracket ? (
+        <>
+          <Bracket tournament={tournament} />
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+            <ResultsList tournament={tournament} />
+            <IntelPanel tournament={tournament} settings={settings} />
+          </div>
+        </>
+      ) : (
+        <div className="panel flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+          <GitBranch className="h-10 w-10 text-cyan/40" />
+          <div>
+            <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-slate-200">
+              Сетка ещё не сформирована
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+              Добавьте команды и сформируйте турнирную сетку в панели администратора.
+              После этого матчи и движение команд до финала появятся здесь автоматически.
+            </p>
+          </div>
+          <Link href="/admin/tournament" className="btn-primary">
+            Управление турниром
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
