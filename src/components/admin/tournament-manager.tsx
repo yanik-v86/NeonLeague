@@ -18,9 +18,44 @@ import {
 import { AdminCard } from '@/components/admin/page-header'
 import { TeamLogo } from '@/components/team-logo'
 import type { MatchView, TournamentData } from '@/lib/types'
-import { cn, fmtDate, fmtNumber, hexToRgba } from '@/lib/utils'
+import { cn, fmtDate, fmtNumber, hexToRgba, plural } from '@/lib/utils'
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
+
+const bestOfOptions = [1, 3, 5, 7]
+
+const defaultFormats = [5, 5, 3, 3, 3]
+
+const formatPresets = [
+  { id: 'ladder', label: 'Лестница', values: [5, 5, 3, 3, 3] },
+  { id: 'bo5', label: 'До 3 побед', values: [5, 5, 5, 5, 5] },
+  { id: 'bo3', label: 'До 2 побед', values: [3, 3, 3, 3, 3] },
+  { id: 'bo1', label: 'До 1 победы', values: [1, 1, 1, 1, 1] }
+] as const
+
+const depthLabels = ['Финал', 'Полуфинал', 'Четвертьфинал', '1/8 финала', '1/16 финала']
+
+function parseFormats(value: string | null | undefined) {
+  const source = value && value.trim() ? value : defaultFormats.join(',')
+  const formats = source
+    .split(',')
+    .map((item) => {
+      const parsed = Number(item.trim())
+      return bestOfOptions.includes(parsed) ? parsed : 3
+    })
+  while (formats.length < 5) formats.push(3)
+  return formats.slice(0, 5)
+}
+
+function depthLabel(depth: number) {
+  return depthLabels[depth] ?? `Раунд ${depth + 1}`
+}
+
+function formatLabel(value: number | string) {
+  const bestOf = Number(value)
+  const wins = (bestOf + 1) / 2
+  return `BO${bestOf} · до ${wins} ${plural(wins, 'победы', 'побед', 'побед')}`
+}
 
 export type TournamentTeam = {
   id: string
@@ -117,7 +152,7 @@ function MatchEditor({
     <form
       onSubmit={submit}
       className={cn(
-        'relative border bg-[#060b15] p-3 transition-colors',
+        'relative border bg-abyss p-3 transition-colors',
         match.status === 'LIVE'
           ? 'border-cyan/35'
           : isFinal
@@ -137,7 +172,7 @@ function MatchEditor({
           )}
         </div>
         <select
-          className="h-6 border border-white/10 bg-[#080d19] px-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 outline-none focus:border-cyan/50"
+          className="h-6 border border-white/10 bg-panel px-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 outline-none focus:border-cyan/50"
           value={status}
           onChange={(event) => setStatus(event.target.value as MatchView['status'])}
         >
@@ -159,7 +194,7 @@ function MatchEditor({
             <div key={side} className="flex items-center gap-2">
               {match.round === 1 ? (
                 <select
-                  className="h-8 min-w-0 flex-1 border border-white/10 bg-[#080d19] px-2 font-mono text-[11px] uppercase tracking-[0.08em] text-slate-300 outline-none focus:border-cyan/50"
+                  className="h-8 min-w-0 flex-1 border border-white/10 bg-panel px-2 font-mono text-[11px] uppercase tracking-[0.08em] text-slate-300 outline-none focus:border-cyan/50"
                   value={selectedId}
                   onChange={(event) => setSelected(event.target.value)}
                 >
@@ -206,8 +241,8 @@ function MatchEditor({
               <input
                 type="number"
                 min={0}
-                max={99}
-                className="h-8 w-12 border border-white/10 bg-[#080d19] text-center font-mono text-sm font-bold tabular-nums text-white outline-none focus:border-cyan/50 disabled:opacity-30"
+                max={(Number(bestOf) + 1) / 2}
+                className="h-8 w-12 border border-white/10 bg-panel text-center font-mono text-sm font-bold tabular-nums text-white outline-none focus:border-cyan/50 disabled:opacity-30"
                 value={score}
                 onChange={(event) => setScore(event.target.value)}
                 disabled={match.isBye && status === 'FINISHED'}
@@ -225,14 +260,15 @@ function MatchEditor({
             формат
           </label>
           <select
-            className="h-7 w-full border border-white/10 bg-[#080d19] px-1.5 font-mono text-[11px] text-slate-300 outline-none focus:border-cyan/50"
+            className="h-7 w-full border border-white/10 bg-panel px-1.5 font-mono text-[11px] text-slate-300 outline-none focus:border-cyan/50"
             value={bestOf}
             onChange={(event) => setBestOf(event.target.value)}
           >
-            <option value="1">BO1</option>
-            <option value="3">BO3</option>
-            <option value="5">BO5</option>
-            <option value="7">BO7</option>
+            {bestOfOptions.map((option) => (
+              <option key={option} value={option}>
+                {formatLabel(option)}
+              </option>
+            ))}
           </select>
         </div>
         <div>
@@ -241,7 +277,7 @@ function MatchEditor({
           </label>
           <input
             type="datetime-local"
-            className="h-7 w-full border border-white/10 bg-[#080d19] px-1.5 font-mono text-[11px] text-slate-300 outline-none focus:border-cyan/50 [color-scheme:dark]"
+            className="h-7 w-full border border-white/10 bg-panel px-1.5 font-mono text-[11px] text-slate-300 outline-none focus:border-cyan/50"
             value={scheduledAt}
             onChange={(event) => setScheduledAt(event.target.value)}
           />
@@ -312,6 +348,7 @@ export function TournamentManager({
   const [status, setStatus] = useState(tournament?.status || 'DRAFT')
   const [bracketSize, setBracketSize] = useState(String(tournament?.bracketSize || 8))
   const [winPoints, setWinPoints] = useState(String(tournament?.winPoints ?? 3))
+  const [formats, setFormats] = useState<number[]>(parseFormats(tournament?.bestOfByDepth))
   const [savingSettings, setSavingSettings] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [resetting, setResetting] = useState(false)
@@ -326,6 +363,10 @@ export function TournamentManager({
   const progress = realMatches.length
     ? Math.round((finished / realMatches.length) * 100)
     : 0
+  const totalRounds = Math.max(1, Math.round(Math.log2(Number(bracketSize) || 8)))
+  const activePreset = formatPresets.find((preset) =>
+    preset.values.every((value, index) => value === formats[index])
+  )
 
   const saveSettings = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -340,7 +381,8 @@ export function TournamentManager({
           subtitle: subtitle || null,
           status,
           bracketSize: Number(bracketSize),
-          winPoints: Number(winPoints)
+          winPoints: Number(winPoints),
+          bestOfByDepth: formats
         })
       })
       const payload = await response.json().catch(() => ({}))
@@ -495,6 +537,56 @@ export function TournamentManager({
               </div>
             </div>
             <div>
+              <span className="label">Формат по раундам</span>
+              <div className="flex flex-wrap gap-1.5">
+                {formatPresets.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setFormats([...preset.values])}
+                    className={cn(
+                      'border px-2 py-1 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors',
+                      activePreset?.id === preset.id
+                        ? 'border-cyan/60 bg-cyan/10 text-cyan'
+                        : 'border-white/10 bg-panel text-slate-400 hover:border-white/25 hover:text-slate-200'
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: totalRounds }, (_, depth) => (
+                <div key={depth}>
+                  <label className="label" htmlFor={`tournament-format-${depth}`}>
+                    {depthLabel(depth)}
+                  </label>
+                  <select
+                    id={`tournament-format-${depth}`}
+                    className="select text-xs"
+                    value={formats[depth]}
+                    onChange={(event) =>
+                      setFormats((current) =>
+                        current.map((item, index) =>
+                          index === depth ? Number(event.target.value) : item
+                        )
+                      )
+                    }
+                  >
+                    {bestOfOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {formatLabel(option)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+              применяется к незавершённым матчам; сыгранные сохраняют свой формат
+            </p>
+            <div>
               <label className="label" htmlFor="tournament-points">
                 Баллы за победу в матче
               </label>
@@ -549,7 +641,8 @@ export function TournamentManager({
               </button>
             </div>
             <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-slate-400">
-              {teams.length} команд · сетка {bracketSize} · победа +{winPoints} б.
+              {teams.length} команд · сетка {bracketSize} · победа +{winPoints} б. ·{' '}
+              {activePreset?.label ?? 'свой набор'}
             </p>
           </form>
         </AdminCard>
@@ -568,7 +661,7 @@ export function TournamentManager({
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="border border-white/[0.07] bg-[#070c17]/80 px-3 py-3"
+                className="border border-white/[0.07] bg-abyss/80 px-3 py-3"
               >
                 <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                   {stat.label}

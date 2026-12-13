@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { getSettings } from '@/lib/settings'
+import { plural } from '@/lib/utils'
 import type {
   BracketRound,
   MatchStatusValue,
@@ -8,6 +9,29 @@ import type {
 } from '@/lib/types'
 
 type RoundMeta = { label: string; shortLabel: string }
+
+/** Formats are stored per depth from the final: final, semis, quarters, R16, R32. */
+export const DEFAULT_BEST_OF_BY_DEPTH = '5,5,3,3,3'
+const validBestOf = [1, 3, 5, 7]
+
+export function parseBestOfByDepth(value: string | null | undefined): number[] {
+  const formats = String(value ?? '')
+    .split(',')
+    .map((item) => {
+      const parsed = Number(item.trim())
+      return validBestOf.includes(parsed) ? parsed : 3
+    })
+  while (formats.length < 5) formats.push(3)
+  return formats.slice(0, 5)
+}
+
+export function bestOfForRound(
+  value: string | null | undefined,
+  round: number,
+  totalRounds: number
+) {
+  return parseBestOfByDepth(value)[totalRounds - round] ?? 3
+}
 
 export function roundMeta(round: number, totalRounds: number): RoundMeta {
   const fromEnd = totalRounds - round
@@ -81,6 +105,7 @@ export async function getTournamentData(): Promise<TournamentData | null> {
     status: tournament.status,
     bracketSize: tournament.bracketSize,
     winPoints: tournament.winPoints,
+    bestOfByDepth: tournament.bestOfByDepth,
     totalRounds,
     rounds,
     champion: finalMatch?.status === 'FINISHED' ? finalMatch.winner : null,
@@ -101,7 +126,8 @@ export async function ensureTournament() {
       name: settings.eventName,
       subtitle: settings.eventTagline,
       bracketSize: 8,
-      winPoints: 3
+      winPoints: 3,
+      bestOfByDepth: DEFAULT_BEST_OF_BY_DEPTH
     }
   })
 }
@@ -190,14 +216,14 @@ export async function generateBracket(tournamentId: string) {
           slot,
           teamAId: first?.id,
           teamBId: second?.id,
-          bestOf: round === totalRounds ? 5 : 3
+          bestOf: bestOfForRound(tournament.bestOfByDepth, round, totalRounds)
         })
       } else {
         rows.push({
           tournamentId,
           round,
           slot,
-          bestOf: round === totalRounds ? 5 : 3
+          bestOf: bestOfForRound(tournament.bestOfByDepth, round, totalRounds)
         })
       }
     }
@@ -482,6 +508,7 @@ export async function updateMatch(matchId: string, input: MatchUpdateInput) {
   const scoreB = input.scoreB !== undefined ? input.scoreB : match.scoreB
   const bestOf = input.bestOf ?? match.bestOf
   if (![1, 3, 5, 7].includes(bestOf)) throw new Error('Некорректный формат матча')
+  const winsNeeded = (bestOf + 1) / 2
 
   let winnerId: string | null = null
   let isBye = match.isBye
@@ -491,6 +518,20 @@ export async function updateMatch(matchId: string, input: MatchUpdateInput) {
         throw new Error('Для завершённого матча укажите счёт обеих команд')
       }
       if (scoreA === scoreB) throw new Error('Счёт не может быть ничейным')
+      // A finished series must respect its format: the winner takes exactly
+      // winsNeeded maps and the loser fewer. Tech wins are entered as e.g. 3:0.
+      const high = Math.max(scoreA, scoreB)
+      const low = Math.min(scoreA, scoreB)
+      if (high !== winsNeeded || low >= winsNeeded) {
+        throw new Error(
+          `Формат BO${bestOf}: победитель берёт ровно ${winsNeeded} ${plural(
+            winsNeeded,
+            'карту',
+            'карты',
+            'карт'
+          )}, проигравший — меньше`
+        )
+      }
       winnerId = scoreA > scoreB ? teamAId : teamBId
       isBye = false
     } else if (match.round === 1 && (teamAId || teamBId)) {
@@ -500,6 +541,13 @@ export async function updateMatch(matchId: string, input: MatchUpdateInput) {
       throw new Error('Нельзя завершить матч, пока не определены обе команды')
     }
   } else if (status === 'LIVE') {
+    // Intermediate scores are fine, but a team that already reached winsNeeded
+    // means the series is over — the match must be finished instead.
+    if ((scoreA !== null && scoreA >= winsNeeded) || (scoreB !== null && scoreB >= winsNeeded)) {
+      throw new Error(
+        `Формат BO${bestOf}: счёт ${winsNeeded} уже означает победу в серии — завершите матч`
+      )
+    }
     winnerId = null
     isBye = false
   } else {

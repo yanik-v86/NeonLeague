@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Tournament" ADD COLUMN     "bestOfDefault" INTEGER NOT NULL DEFAULT 3,
+ADD COLUMN     "bestOfFinal" INTEGER NOT NULL DEFAULT 5;

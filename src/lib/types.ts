@@ -111,6 +111,7 @@ export type TournamentData = {
   status: TournamentStatusValue
   bracketSize: number
   winPoints: number
+  bestOfByDepth: string
   totalRounds: number
   rounds: BracketRound[]
   champion: TeamRef | null

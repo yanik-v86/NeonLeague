@@ -79,15 +79,18 @@ model PointEvent {
 }
 
 model Tournament {
-  id          String           @id @default(cuid())
-  name        String
-  subtitle    String?
-  status      TournamentStatus @default(DRAFT)
-  bracketSize Int              @default(8)
-  winPoints   Int              @default(3)
-  matches     Match[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id            String           @id @default(cuid())
+  name          String
+  subtitle      String?
+  status        TournamentStatus @default(DRAFT)
+  bracketSize   Int              @default(8)
+  winPoints     Int              @default(3)
+  // bestOf per round, ordered from the final backwards (final, semis, quarters, R16, R32).
+  // Default is the classic ladder: BO5 final/semis, BO3 earlier rounds.
+  bestOfByDepth String           @default("5,5,3,3,3")
+  matches       Match[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 }
 
 model Match {

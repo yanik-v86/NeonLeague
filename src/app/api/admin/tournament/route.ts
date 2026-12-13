@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { broadcast } from '@/lib/realtime'
 import { tournamentSchema } from '@/lib/schemas'
 import {
+  bestOfForRound,
   ensureTournament,
   getTournamentData,
   recomputeBracket
@@ -49,12 +50,37 @@ export async function PATCH(request: Request) {
         subtitle: input.subtitle || null,
         status: input.status ?? tournament.status,
         bracketSize: input.bracketSize ?? tournament.bracketSize,
-        winPoints: input.winPoints ?? tournament.winPoints
+        winPoints: input.winPoints ?? tournament.winPoints,
+        bestOfByDepth: input.bestOfByDepth
+          ? input.bestOfByDepth.join(',')
+          : tournament.bestOfByDepth
       }
     })
 
     if (matchCount > 0 && input.winPoints !== undefined) {
       await recomputeBracket(updated.id)
+    }
+
+    // Formats are stored per match, so new tournament defaults only touch
+    // matches that have not been played yet. Finished results keep their format.
+    if (matchCount > 0 && input.bestOfByDepth !== undefined) {
+      const totalRounds = Math.max(1, Math.round(Math.log2(updated.bracketSize)))
+      const matches = await prisma.match.findMany({
+        where: { tournamentId: updated.id, status: { not: 'FINISHED' } },
+        select: { id: true, round: true, bestOf: true }
+      })
+      const pending: { id: string; bestOf: number }[] = []
+      for (const match of matches) {
+        const target = bestOfForRound(updated.bestOfByDepth, match.round, totalRounds)
+        if (target !== match.bestOf) pending.push({ id: match.id, bestOf: target })
+      }
+      if (pending.length > 0) {
+        await prisma.$transaction(
+          pending.map((match) =>
+            prisma.match.update({ where: { id: match.id }, data: { bestOf: match.bestOf } })
+          )
+        )
+      }
     }
 
     broadcast('tournament')

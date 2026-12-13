@@ -265,7 +265,8 @@ async function seedDemo() {
       subtitle: 'Плей-офф сезона 04',
       status: 'LIVE',
       bracketSize: 8,
-      winPoints: 3
+      winPoints: 3,
+      bestOfByDepth: '5,5,3,3,3'
     }
   })
 
@@ -337,7 +338,7 @@ async function seedDemo() {
       teamAId: byTag.VR.id,
       teamBId: byTag.QE.id,
       status: 'SCHEDULED',
-      bestOf: 3,
+      bestOf: 5,
       scheduledAt: at(26)
     }
   })
@@ -348,7 +349,7 @@ async function seedDemo() {
       round: 2,
       slot: 1,
       status: 'SCHEDULED',
-      bestOf: 3,
+      bestOf: 5,
       scheduledAt: at(28)
     }
   })

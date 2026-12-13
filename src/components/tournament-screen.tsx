@@ -145,7 +145,10 @@ function MatchCard({
         </span>
         <div className="flex items-center gap-1.5">
           {isFinal && (
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-magenta/80">
+            <span
+              className="font-mono text-[11px] uppercase tracking-[0.18em] text-magenta/80"
+              title={`до ${(match.bestOf + 1) / 2} побед`}
+            >
               bo{match.bestOf}
             </span>
           )}
@@ -173,7 +176,10 @@ function MatchCard({
           {match.scheduledAt ? `${fmtDate(match.scheduledAt, true)} MSK` : 'время уточняется'}
         </span>
         {!isFinal && (
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+          <span
+            className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400"
+            title={`до ${(match.bestOf + 1) / 2} побед`}
+          >
             bo{match.bestOf}
           </span>
         )}

@@ -95,7 +95,16 @@ export const tournamentSchema = z.object({
     .int()
     .refine((value) => [2, 4, 8, 16, 32].includes(value), 'Размер сетки: 2, 4, 8, 16 или 32')
     .optional(),
-  winPoints: z.number().int().min(0).max(100).optional()
+  winPoints: z.number().int().min(0).max(100).optional(),
+  bestOfByDepth: z
+    .array(
+      z
+        .number()
+        .int()
+        .refine((value) => [1, 3, 5, 7].includes(value), 'Формат раунда: Bo1, Bo3, Bo5 или Bo7')
+    )
+    .length(5, 'Нужно 5 форматов: финал, полуфинал, четвертьфинал, 1/8 и 1/16')
+    .optional()
 })
 
 export const settingsSchema = z.object({
