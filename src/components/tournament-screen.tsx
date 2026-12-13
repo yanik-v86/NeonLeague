@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import useSWR from 'swr'
@@ -22,10 +22,13 @@ import {
 import { LiveBadge } from '@/components/realtime-provider'
 import { ScopeSwitcher } from '@/components/scope-switcher'
 import { TeamLogo } from '@/components/team-logo'
+import { TeamProfileModal } from '@/components/team-profile-modal'
 import type { AppSettings } from '@/lib/settings'
 import type {
   MatchView,
   ScopeSelection,
+  TeamRef,
+  TeamStanding,
   TournamentData
 } from '@/lib/types'
 import { cn, fmtDate, hexToRgba, isSafeImageUrl } from '@/lib/utils'
@@ -60,13 +63,15 @@ function MatchTeamRow({
   score,
   winner,
   live,
-  placeholder
+  placeholder,
+  onOpen
 }: {
   team: MatchView['teamA']
   score: number | null
   winner: boolean
   live: boolean
   placeholder: string
+  onOpen?: (team: TeamRef) => void
 }) {
   if (!team) {
     return (
@@ -81,12 +86,16 @@ function MatchTeamRow({
   }
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={() => onOpen?.(team)}
+      title={`Открыть профиль команды ${team.name}`}
       className={cn(
-        'flex items-center gap-2 border px-2 py-1.5 transition-colors',
+        'flex w-full items-center gap-2 border px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan/60',
+        'hover:border-cyan/30 hover:bg-white/[0.06]',
         winner
           ? 'border-white/10 bg-white/[0.05]'
-          : 'border-transparent bg-white/[0.015] opacity-90'
+          : 'border-transparent bg-white/[0.015] opacity-90 hover:opacity-100'
       )}
       style={
         winner
@@ -117,18 +126,20 @@ function MatchTeamRow({
       >
         {score ?? '—'}
       </span>
-    </div>
+    </button>
   )
 }
 
 function MatchCard({
   match,
   isFinal,
-  showConnector
+  showConnector,
+  onOpenTeam
 }: {
   match: MatchView
   isFinal: boolean
   showConnector: boolean
+  onOpenTeam: (team: TeamRef) => void
 }) {
   const finished = match.status === 'FINISHED'
   const live = match.status === 'LIVE'
@@ -172,6 +183,7 @@ function MatchCard({
           winner={finished && match.winnerId === match.teamA?.id}
           live={live}
           placeholder="ожидание"
+          onOpen={onOpenTeam}
         />
         <MatchTeamRow
           team={match.teamB}
@@ -179,6 +191,7 @@ function MatchCard({
           winner={finished && match.winnerId === match.teamB?.id}
           live={live}
           placeholder="ожидание"
+          onOpen={onOpenTeam}
         />
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
@@ -204,7 +217,13 @@ function MatchCard({
   )
 }
 
-function Bracket({ tournament }: { tournament: TournamentData }) {
+function Bracket({
+  tournament,
+  onOpenTeam
+}: {
+  tournament: TournamentData
+  onOpenTeam: (team: TeamRef) => void
+}) {
   const firstRoundMatches = tournament.rounds[0]?.matches.length ?? 4
   const bracketHeight = Math.max(540, firstRoundMatches * 142)
   const [expanded, setExpanded] = useState(false)
@@ -272,7 +291,7 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
 
       <div
         className={cn(
-          'scrollbar-thin overflow-x-auto',
+          'bracket-matrix scrollbar-thin overflow-x-auto',
           expanded && 'min-h-0 flex-1 overflow-y-auto'
         )}
       >
@@ -336,6 +355,7 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
                       match={match}
                       isFinal={isFinal}
                       showConnector={!isFinal}
+                      onOpenTeam={onOpenTeam}
                     />
                   ))}
                 </div>
@@ -355,7 +375,13 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
   )
 }
 
-function ChampionBanner({ tournament }: { tournament: TournamentData }) {
+function ChampionBanner({
+  tournament,
+  onOpenTeam
+}: {
+  tournament: TournamentData
+  onOpenTeam: (team: TeamRef) => void
+}) {
   if (!tournament.champion) return null
   const champion = tournament.champion
   return (
@@ -368,7 +394,12 @@ function ChampionBanner({ tournament }: { tournament: TournamentData }) {
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/60 to-transparent" />
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => onOpenTeam(champion)}
+          title={`Открыть профиль команды ${champion.name}`}
+          className="flex min-w-0 items-center gap-4 text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan/60"
+        >
           <div className="relative">
             <div
               className="absolute inset-0 m-auto h-20 w-20 rounded-full blur-2xl"
@@ -394,7 +425,7 @@ function ChampionBanner({ tournament }: { tournament: TournamentData }) {
               Победитель турнира · {tournament.name}
             </p>
           </div>
-        </div>
+        </button>
         <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
           <Sparkles className="h-4 w-4 text-amber-300/90" />
           {tournament.finishedAt ? `final ${fmtDate(tournament.finishedAt, true)} MSK` : 'grand final'}
@@ -404,7 +435,40 @@ function ChampionBanner({ tournament }: { tournament: TournamentData }) {
   )
 }
 
-function ResultsList({ tournament }: { tournament: TournamentData }) {
+function ResultTeamName({
+  team,
+  active,
+  onOpen
+}: {
+  team: TeamRef | null
+  active: boolean
+  onOpen: (team: TeamRef) => void
+}) {
+  if (!team) {
+    return <span className="truncate font-display text-[11px] uppercase tracking-[0.08em] text-slate-400">—</span>
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(team)}
+      title={`Открыть профиль команды ${team.name}`}
+      className={cn(
+        'min-w-0 truncate font-display text-[11px] uppercase tracking-[0.08em] transition-colors hover:text-cyan focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan/60',
+        active ? 'text-white' : 'text-slate-400'
+      )}
+    >
+      {team.name}
+    </button>
+  )
+}
+
+function ResultsList({
+  tournament,
+  onOpenTeam
+}: {
+  tournament: TournamentData
+  onOpenTeam: (team: TeamRef) => void
+}) {
   const finished = tournament.rounds
     .flatMap((round) => round.matches.map((match) => ({ match, round })))
     .filter(({ match }) => match.status === 'FINISHED' && !match.isBye)
@@ -431,14 +495,11 @@ function ResultsList({ tournament }: { tournament: TournamentData }) {
                 {round.shortLabel}
               </span>
               <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-                <span
-                  className={cn(
-                    'truncate font-display text-[11px] uppercase tracking-[0.08em]',
-                    match.winnerId === match.teamA?.id ? 'text-white' : 'text-slate-400'
-                  )}
-                >
-                  {match.teamA?.name || '—'}
-                </span>
+                <ResultTeamName
+                  team={match.teamA}
+                  active={match.winnerId === match.teamA?.id}
+                  onOpen={onOpenTeam}
+                />
                 <span className="font-mono text-sm font-bold tabular-nums text-cyan">
                   {match.scoreA ?? 0}
                 </span>
@@ -448,14 +509,11 @@ function ResultsList({ tournament }: { tournament: TournamentData }) {
                 <span className="font-mono text-sm font-bold tabular-nums text-cyan">
                   {match.scoreB ?? 0}
                 </span>
-                <span
-                  className={cn(
-                    'truncate font-display text-[11px] uppercase tracking-[0.08em]',
-                    match.winnerId === match.teamB?.id ? 'text-white' : 'text-slate-400'
-                  )}
-                >
-                  {match.teamB?.name || '—'}
-                </span>
+                <ResultTeamName
+                  team={match.teamB}
+                  active={match.winnerId === match.teamB?.id}
+                  onOpen={onOpenTeam}
+                />
               </div>
             </div>
           ))}
@@ -647,6 +705,23 @@ export function TournamentScreen({
   const game = scope.game ?? tournament?.game ?? null
   const season = scope.season ?? tournament?.season ?? null
   const hasBracket = Boolean(tournament?.rounds.some((round) => round.matches.length))
+  const [selectedTeam, setSelectedTeam] = useState<TeamRef | null>(null)
+
+  const profileKey = selectedTeam
+    ? `/api/public/teams/${selectedTeam.id}?season=${
+        scope.season?.id ?? ''
+      }&game=${scope.game?.id ?? ''}`
+    : null
+  const {
+    data: profile,
+    isLoading: profileLoading
+  } = useSWR<{ team: TeamStanding }>(profileKey, fetcher, {
+    revalidateOnFocus: false,
+    keepPreviousData: false
+  })
+
+  const openTeam = useCallback((team: TeamRef) => setSelectedTeam(team), [])
+  const closeTeam = useCallback(() => setSelectedTeam(null), [])
 
   return (
     <div className="container-wide relative z-10 pb-10 pt-8 sm:pt-10">
@@ -734,13 +809,13 @@ export function TournamentScreen({
 
       <GameHeader game={game} season={season} />
 
-      {tournament && <ChampionBanner tournament={tournament} />}
+      {tournament && <ChampionBanner tournament={tournament} onOpenTeam={openTeam} />}
 
       {tournament && hasBracket ? (
         <>
-          <Bracket tournament={tournament} />
+          <Bracket tournament={tournament} onOpenTeam={openTeam} />
           <div className="mt-5 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-            <ResultsList tournament={tournament} />
+            <ResultsList tournament={tournament} onOpenTeam={openTeam} />
             <IntelPanel tournament={tournament} settings={settings} />
           </div>
         </>
@@ -763,6 +838,13 @@ export function TournamentScreen({
           </Link>
         </div>
       )}
+
+      <TeamProfileModal
+        team={selectedTeam ? profile?.team ?? null : null}
+        preview={selectedTeam}
+        loading={Boolean(selectedTeam) && profileLoading}
+        onClose={closeTeam}
+      />
     </div>
   )
 }

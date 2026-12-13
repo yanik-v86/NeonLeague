@@ -152,6 +152,7 @@ docker-compose.yml
 | --- | --- | --- |
 | `GET` | `/api/public/leaderboard?season=&game=` | Зачёт в разрезе сезона и игры (`all=1` — все команды) |
 | `GET` | `/api/public/tournament?season=&game=` | Турнир, раунды, матчи, участники, чемпион |
+| `GET` | `/api/public/teams/:id?season=&game=` | Профиль команды для модального окна |
 | `GET` | `/api/public/catalog` | Игры и сезоны для переключателей |
 | `GET` | `/api/public/settings` | Настройки события |
 | `POST` | `/api/auth/login` | Вход администратора |
