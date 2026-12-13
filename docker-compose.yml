@@ -40,7 +40,9 @@ services:
       SEED_DEMO: ${SEED_DEMO:-true}
       PORT: 3000
     ports:
-      - "${APP_PORT:-3000}:3000"
+      # The app is only reachable through Caddy; 127.0.0.1 keeps it available
+      # for local debugging without exposing the plain HTTP port.
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - ./data/uploads:/data/uploads
     healthcheck:
@@ -50,5 +52,47 @@ services:
       retries: 5
       start_period: 30s
 
+  # HTTPS reverse proxy for the public domain, enabled by the `https` profile.
+  caddy:
+    profiles: ["https"]
+    image: caddy:2-alpine
+    container_name: neon-league-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-neon-league.v6.navy}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Keeps a free dynv6 hostname pointed at this machine's public IPv4.
+  # Enabled by the `ddns` profile: put COMPOSE_PROFILES=ddns in .env or run
+  # `docker compose --profile ddns up -d --build`.
+  ddns:
+    profiles: ["ddns"]
+    build:
+      context: ./docker/ddclient
+    image: neon-league-ddns
+    container_name: neon-league-ddns
+    restart: unless-stopped
+    environment:
+      DYNV6_TOKEN: ${DYNV6_TOKEN:-}
+      DDNS_HOSTNAME: ${DDNS_HOSTNAME:-neon-league.v6.navy}
+      DDNS_INTERVAL: ${DDNS_INTERVAL:-300}
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f '[d]dclient' >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 volumes:
   neon_db:
+  caddy_data:
+  caddy_config:

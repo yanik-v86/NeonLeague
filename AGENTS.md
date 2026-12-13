@@ -80,7 +80,12 @@ docker compose down -v     # остановить и удалить БД и uplo
 | `UPLOAD_DIR` | `./data/uploads` | Каталог загруженных изображений |
 | `NEXT_PUBLIC_APP_NAME` | `NEON LEAGUE` | Название в `<title>` |
 | `SEED_DEMO` | `true` | Демо-данные при сиде |
-| `APP_PORT` | `3000` | Публичный порт в compose |
+| `APP_PORT` | `3000` | Порт приложения на `127.0.0.1` (снаружи — Caddy) |
+| `DYNV6_TOKEN` | — | HTTP-токен dynv6 для сервиса `ddns` |
+| `DDNS_HOSTNAME` | `neon-league.v6.navy` | Домен для ddclient |
+| `DDNS_INTERVAL` | `300` | Интервал обновления IP, сек |
+| `SITE_ADDRESS` | `neon-league.v6.navy` | Домен для Caddy (HTTPS) |
+| `COMPOSE_PROFILES` | — | `ddns,https` включает домен и Caddy |
 | `PORT` / `HOSTNAME` | `3000` / `0.0.0.0` | Порт и адрес `server.mjs` |
 
 Секрет можно сгенерировать: `openssl rand -base64 48`.
@@ -149,6 +154,8 @@ src/
     utils.ts                 # cn, форматирование чисел/дат, цвета
   middleware.ts              # защита /admin/*
 server.mjs                   # Next request handler + Socket.IO + graceful shutdown
+docker/ddclient/             # образ ddclient (dynv6 DDNS), конфиг из env при старте
+docker/caddy/Caddyfile       # HTTPS reverse proxy для публичного домена
 scripts/generate-demo-assets.mjs  # генерация SVG-логотипов/обложек игр и команд в public/demo
 public/demo/                 # демо-ассеты (avatars, covers, logos)
 data/uploads/                # локальные загрузки (в git не попадает)
@@ -420,7 +427,16 @@ export async function POST(request: Request) {
 - Entrypoint: `prisma migrate deploy` → идемпотентный сид → `exec` CMD (`node server.mjs`).
 - Compose: сервис `db` (PostgreSQL 16, healthcheck) и `app` (зависит от здоровой БД,
   healthcheck на `/api/health`). Volume: `neon_db`; uploads — bind-mount `./data/uploads`.
-- Для публичного домена нужен reverse proxy с HTTPS (Caddy/Nginx) и `COOKIE_SECURE=true`.
+- Сервис `ddns` (профиль `ddns`, образ `docker/ddclient/`) держит A-запись бесплатного
+  домена dynv6 актуальной. Конфиг ddclient генерируется из `DYNV6_TOKEN`/`DDNS_HOSTNAME`
+  при старте; токен в образ не попадает. DynDNS-API dynv6 обновляет только IPv4.
+  Профили включаются строкой `COMPOSE_PROFILES=ddns,https` в `.env` или флагами
+  `docker compose --profile ddns --profile https`.
+- Сервис `caddy` (профиль `https`, `docker/caddy/Caddyfile`) публикует приложение на
+  80/443, автоматически выпускает сертификат Let's Encrypt и проксирует WebSocket.
+  `app` слушает только `127.0.0.1:APP_PORT`, наружу торчит Caddy. Для сертификата порты
+  80/443 должны быть доступны из интернета; за CGNAT/NAT нужен проброс или туннель.
+- Сертификат хранится в volume `caddy_data`, конфиг — `caddy_config`.
 - Приложение stateful из-за Socket.IO и in-memory rate limit: масштабирование в несколько
   реплик потребует sticky sessions и внешнего адаптера Socket.IO (сейчас не настроено).
 

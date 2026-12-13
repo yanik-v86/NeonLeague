@@ -1,0 +1,17 @@
+# Reverse proxy for the public domain. Caddy automatically obtains and renews
+# Let's Encrypt certificates (HTTP-01 on :80, TLS-ALPN on :443).
+{
+	admin off
+}
+
+{$SITE_ADDRESS:neon-league.v6.navy} {
+	encode zstd gzip
+
+	# Socket.IO upgrades are proxied transparently.
+	reverse_proxy app:3000
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -40,6 +40,58 @@ docker compose up -d --build
 
 При первом запуске контейнер применяет миграции и загружает демо-данные: 8 команд, 32 игрока, турнирную сетку и историю начислений. Повторный запуск безопасен — сид пропускается, если команды уже есть.
 
+## Домен и HTTPS (dynv6 + Caddy)
+
+Проект умеет сам обновлять A-запись бесплатного домена на [dynv6.com](https://dynv6.com)
+через [ddclient](https://ddclient.net/), а HTTPS и сертификат Let's Encrypt берёт на себя
+[Caddy](https://caddyserver.com/). DNS-имя указывает на текущий публичный IPv4 машины,
+поэтому после смены адреса провайдером сайт остаётся доступен.
+
+1. Создайте зону в dynv6 и HTTP-токен на странице <https://dynv6.com/keys>.
+2. Пропишите значения в `.env`:
+
+   ```dotenv
+   DYNV6_TOKEN="ваш-токен"
+   DDNS_HOSTNAME="neon-league.v6.navy"
+   DDNS_INTERVAL="300"
+   SITE_ADDRESS="neon-league.v6.navy"
+   COOKIE_SECURE="true"
+   # включает сервисы ddns и caddy для всех команд docker compose
+   COMPOSE_PROFILES="ddns,https"
+   ```
+
+3. Поднимите стек:
+
+   ```bash
+   docker compose up -d --build
+   docker compose logs -f ddns caddy
+   ```
+
+Сервисы вынесены в профили, чтобы локальная разработка без домена не требовала токена
+и свободных портов 80/443:
+
+```bash
+docker compose --profile ddns --profile https up -d --build
+```
+
+- `ddns` — ddclient, обновляет A-запись каждые `DDNS_INTERVAL` секунд.
+- `caddy` — reverse proxy на портах 80/443, сам получает и продлевает сертификат
+  (HTTP-01 / TLS-ALPN), проксирует WebSocket для Socket.IO. Сертификаты лежат в volume
+  `caddy_data` и переживают перезапуск.
+- Приложение больше не публикуется наружу: порт `APP_PORT` слушает только
+  `127.0.0.1`, внешний доступ идёт через Caddy.
+
+Проверка: `docker compose ps` — `ddns` и `caddy` в статусе `Up`, `getent hosts
+neon-league.v6.navy` отдаёт текущий IP, `curl -I https://neon-league.v6.navy` — `200`.
+Для выпуска сертификата и внешнего доступа порты **80 и 443 должны быть доступны
+из интернета** и проброшены на эту машину (роутер/фаервол/публичный IP). За CGNAT или
+VPN без проброса портов Let's Encrypt не сможет пройти проверку — тогда нужен туннель
+или VPS.
+
+`ddclient` в этом образе обновляет только IPv4: DynDNS-API dynv6 не поддерживает
+AAAA, для IPv6 нужен их [Update API](https://dynv6.com/docs/apis#update). Токен
+хранится в `.env` и генерируется в конфиг контейнера при старте, в образ он не попадает.
+
 ### Переменные окружения
 
 | Переменная | По умолчанию | Назначение |
@@ -48,11 +100,16 @@ docker compose up -d --build
 | `AUTH_SECRET` | — | Секрет подписи JWT-cookie (обязательно смените) |
 | `ADMIN_USERNAME` | `admin` | Логин администратора |
 | `ADMIN_PASSWORD` | `neon-admin` | Пароль администратора |
-| `COOKIE_SECURE` | `false` в Docker | Ставить `true` при работе через HTTPS |
+| `COOKIE_SECURE` | `false` в Docker | `true` при работе через HTTPS (Caddy) |
 | `UPLOAD_DIR` | `/data/uploads` в Docker | Каталог загруженных изображений |
 | `NEXT_PUBLIC_APP_NAME` | `NEON LEAGUE` | Название приложения |
 | `SEED_DEMO` | `true` | Загружать демо-команды и турнир |
-| `APP_PORT` | `3000` | Публичный порт приложения |
+| `APP_PORT` | `3000` | Порт приложения на `127.0.0.1` (для Caddy/отладки) |
+| `DYNV6_TOKEN` | — | HTTP-токен dynv6 для сервиса `ddns` |
+| `DDNS_HOSTNAME` | `neon-league.v6.navy` | Домен, который обновляет ddclient |
+| `DDNS_INTERVAL` | `300` | Интервал проверки IP в секундах |
+| `SITE_ADDRESS` | `neon-league.v6.navy` | Домен для Caddy (HTTPS) |
+| `COMPOSE_PROFILES` | — | `ddns,https` включает домен и Caddy |
 
 `AUTH_SECRET` можно сгенерировать командой:
 
@@ -144,6 +201,8 @@ src/
 server.mjs               # Next + Socket.IO
 Dockerfile
 docker-compose.yml
+docker/ddclient/          # образ ddclient для бесплатного домена dynv6
+docker/caddy/Caddyfile    # HTTPS reverse proxy для публичного домена
 ```
 
 ## Основные API
@@ -196,6 +255,8 @@ docker compose down -v         # остановить и удалить том �
   «Настройки → Обслуживание → Очистить неиспользуемые файлы» (или
   `POST /api/admin/uploads/cleanup`). Он удаляет файлы без ссылок в БД, а загруженные
   меньше часа назад не трогает.
-- Для публичного домена поставьте reverse proxy (Caddy/Nginx) с HTTPS перед приложением.
+- Домен и HTTPS обслуживают сервисы `ddns` и `caddy` (профили `ddns`/`https`, см.
+  «Домен и HTTPS (dynv6 + Caddy)»). Для выпуска сертификата порты 80/443 должны быть
+  доступны из интернета; приложение слушает только `127.0.0.1:APP_PORT`.
 - Чтобы отключить демо-контент на чистой базе, задайте `SEED_DEMO=false`.
 - Пароль администратора хранится в переменных окружения; после изменения перезапустите контейнер.
