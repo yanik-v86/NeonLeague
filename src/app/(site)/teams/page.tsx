@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 }
 
 export default async function TeamsPage() {
-  const data = await getLeaderboardData()
+  // The archive lists every team in the league, not only current participants.
+  const data = await getLeaderboardData({ includeAllTeams: true })
   return <TeamsGrid initialData={data} />
 }

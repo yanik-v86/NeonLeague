@@ -163,7 +163,7 @@ export function TeamsGrid({ initialData }: { initialData: LeaderboardData }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<TeamStanding | null>(null)
   const { data = initialData } = useSWR<LeaderboardData>(
-    '/api/public/leaderboard',
+    '/api/public/leaderboard?all=1',
     fetcher,
     {
       fallbackData: initialData,
