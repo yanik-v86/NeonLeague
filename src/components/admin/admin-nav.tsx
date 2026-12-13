@@ -15,6 +15,7 @@ import {
   UserRound
 } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { cn } from '@/lib/utils'
 
 const nav = [
@@ -43,10 +44,10 @@ export function AdminNav({ eventName }: { eventName: string }) {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-50 hidden w-[248px] flex-col border-r border-white/[0.07] bg-[#060a13]/95 backdrop-blur-xl md:flex">
+      <aside className="fixed inset-y-0 left-0 z-50 hidden w-[248px] flex-col border-r border-white/[0.07] bg-abyss/95 backdrop-blur-xl md:flex">
         <div className="flex h-[72px] items-center gap-3 border-b border-white/[0.06] px-5">
           <BrandMark className="h-9 w-9" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="truncate font-display text-[12px] font-bold uppercase tracking-[0.18em] text-white">
               {eventName}
             </div>
@@ -54,6 +55,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
               control panel
             </div>
           </div>
+          <ThemeToggle className="h-8 w-8" />
         </div>
 
         <div className="px-3 py-4">
@@ -116,7 +118,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
         </div>
       </aside>
 
-      <div className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#060a13]/95 backdrop-blur-xl md:hidden">
+      <div className="sticky top-0 z-40 border-b border-white/[0.07] bg-abyss/95 backdrop-blur-xl md:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/admin" className="flex items-center gap-2">
             <BrandMark className="h-7 w-7" />
@@ -125,6 +127,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
             </span>
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle className="h-8 w-8" />
             <Link
               href="/"
               target="_blank"

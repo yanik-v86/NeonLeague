@@ -36,7 +36,7 @@ function Stat({
   accent: string
 }) {
   return (
-    <div className="hud-corners relative border border-white/[0.07] bg-[#070c17]/80 px-4 py-4">
+    <div className="hud-corners relative border border-white/[0.07] bg-abyss/80 px-4 py-4">
       <div className="flex items-start justify-between">
         <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
           {label}

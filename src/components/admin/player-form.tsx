@@ -255,7 +255,7 @@ export function PlayerForm({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.07] bg-[#070c17]/80 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.07] bg-abyss/80 px-4 py-3">
           <Link href="/admin/players" className="btn-ghost">
             <ArrowLeft className="h-3.5 w-3.5" />
             Назад
@@ -294,7 +294,7 @@ export function PlayerForm({
           <span className="text-cyan/75">player card</span>
         </div>
         <div
-          className="relative overflow-hidden border border-white/10 bg-[#070c17] p-5"
+          className="relative overflow-hidden border border-white/10 bg-abyss p-5"
           style={{ boxShadow: `0 0 50px ${hexToRgba(accent, 0.08)}` }}
         >
           <div

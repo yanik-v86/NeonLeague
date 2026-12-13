@@ -12,7 +12,7 @@ export function PlayerAvatar({ name, photoUrl, accentColor, className }: Props) 
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-[#070b16]',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-abyss',
         className || 'h-11 w-11'
       )}
       style={{

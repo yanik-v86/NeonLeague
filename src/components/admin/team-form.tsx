@@ -273,7 +273,7 @@ export function TeamForm({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.07] bg-[#070c17]/80 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.07] bg-abyss/80 px-4 py-3">
           <Link href="/admin/teams" className="btn-ghost">
             <ArrowLeft className="h-3.5 w-3.5" />
             Назад
@@ -312,10 +312,10 @@ export function TeamForm({
           <span className="text-cyan/75">team card</span>
         </div>
         <div
-          className="relative overflow-hidden border border-white/10 bg-[#070c17]"
+          className="relative overflow-hidden border border-white/10 bg-abyss"
           style={{ boxShadow: `0 0 50px ${hexToRgba(value.accentColor, 0.08)}` }}
         >
-          <div className="relative h-36 overflow-hidden bg-[#050912]">
+          <div className="relative h-36 overflow-hidden bg-void">
             {isSafeImageUrl(value.coverUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={value.coverUrl} alt="" className="h-full w-full object-cover opacity-80" />
@@ -323,7 +323,7 @@ export function TeamForm({
               <div
                 className="flex h-full items-center justify-center"
                 style={{
-                  background: `radial-gradient(ellipse at 70% 20%, ${hexToRgba(value.accentColor, 0.22)}, transparent 60%), #060a14`
+                  background: `radial-gradient(ellipse at 70% 20%, ${hexToRgba(value.accentColor, 0.22)}, transparent 60%), var(--preview-bg)`
                 }}
               >
                 <span
@@ -334,7 +334,7 @@ export function TeamForm({
                 </span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#070c17] via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-abyss via-transparent to-transparent" />
             <div
               className="absolute inset-x-0 top-0 h-px"
               style={{ backgroundColor: value.accentColor }}
@@ -347,7 +347,7 @@ export function TeamForm({
                 tag={value.tag || 'TM'}
                 logoUrl={value.logoUrl || null}
                 accentColor={value.accentColor}
-                className="h-16 w-16 rounded-md bg-[#070c17]"
+                className="h-16 w-16 rounded-md bg-abyss"
               />
               <span
                 className="border px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em]"

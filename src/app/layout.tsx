@@ -23,16 +23,29 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#04060d',
-  colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1
 }
+
+const themeScript = `
+  (function () {
+    try {
+      var stored = localStorage.getItem('neon-league-theme');
+      if (stored === 'light' || stored === 'dark') {
+        document.documentElement.dataset.theme = stored;
+      }
+    } catch (error) {}
+  })();
+`
 
 export default function RootLayout({
   children
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru">
+    <html lang="ru" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>{children}</body>
     </html>
   )

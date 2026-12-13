@@ -170,7 +170,7 @@ export function PointsManager({
           <form onSubmit={award} className="space-y-4 p-4 sm:p-5">
             <div>
               <label className="label">Тип зачёта</label>
-              <div className="grid grid-cols-2 gap-1 border border-white/10 bg-[#060a14] p-1">
+              <div className="grid grid-cols-2 gap-1 border border-white/10 bg-abyss p-1">
                 {(['team', 'player'] as const).map((type) => (
                   <button
                     key={type}
@@ -434,7 +434,7 @@ export function PointsManager({
         {events.length ? (
           <div className="max-h-[52vh] overflow-auto scrollbar-thin">
             <table className="w-full min-w-[820px] text-left">
-              <thead className="sticky top-0 z-10 bg-[#080d19]">
+              <thead className="sticky top-0 z-10 bg-panel">
                 <tr className="border-b border-white/[0.06]">
                   <th className="px-4 py-2.5 table-head">Время</th>
                   <th className="px-4 py-2.5 table-head">Кому</th>

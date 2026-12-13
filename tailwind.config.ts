@@ -5,32 +5,50 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        void: '#04060d',
-        abyss: '#070b16',
-        panel: '#0b1120',
+        void: 'rgb(var(--color-void) / <alpha-value>)',
+        abyss: 'rgb(var(--color-abyss) / <alpha-value>)',
+        panel: 'rgb(var(--color-panel) / <alpha-value>)',
+        white: 'rgb(var(--color-white) / <alpha-value>)',
+        slate: {
+          100: 'rgb(var(--slate-100) / <alpha-value>)',
+          200: 'rgb(var(--slate-200) / <alpha-value>)',
+          300: 'rgb(var(--slate-300) / <alpha-value>)',
+          400: 'rgb(var(--slate-400) / <alpha-value>)',
+          500: 'rgb(var(--slate-500) / <alpha-value>)',
+          600: 'rgb(var(--slate-600) / <alpha-value>)'
+        },
         cyan: {
-          DEFAULT: '#22d3ee',
-          50: '#ecfeff',
-          100: '#cffafe',
-          200: '#a5f3fc',
-          300: '#67e8f9',
-          400: '#22d3ee',
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490'
+          DEFAULT: 'rgb(var(--cyan) / <alpha-value>)',
+          50: 'rgb(var(--cyan-50) / <alpha-value>)',
+          100: 'rgb(var(--cyan-100) / <alpha-value>)',
+          200: 'rgb(var(--cyan-200) / <alpha-value>)',
+          300: 'rgb(var(--cyan-300) / <alpha-value>)',
+          400: 'rgb(var(--cyan-400) / <alpha-value>)',
+          500: 'rgb(var(--cyan-500) / <alpha-value>)',
+          600: 'rgb(var(--cyan-600) / <alpha-value>)',
+          700: 'rgb(var(--cyan-700) / <alpha-value>)'
         },
         magenta: {
-          DEFAULT: '#e879f9',
-          300: '#f0abfc',
-          400: '#e879f9',
-          500: '#d946ef',
-          600: '#c026d3'
+          DEFAULT: 'rgb(var(--magenta) / <alpha-value>)',
+          300: 'rgb(var(--magenta-300) / <alpha-value>)',
+          400: 'rgb(var(--magenta-400) / <alpha-value>)',
+          500: 'rgb(var(--magenta-500) / <alpha-value>)',
+          600: 'rgb(var(--magenta-600) / <alpha-value>)'
         },
         lime: {
-          DEFAULT: '#a3e635',
-          300: '#bef264',
-          400: '#a3e635',
-          500: '#84cc16'
+          DEFAULT: 'rgb(var(--lime) / <alpha-value>)',
+          300: 'rgb(var(--lime-300) / <alpha-value>)',
+          400: 'rgb(var(--lime-400) / <alpha-value>)',
+          500: 'rgb(var(--lime-500) / <alpha-value>)'
+        },
+        rose: {
+          300: 'rgb(var(--rose-300) / <alpha-value>)',
+          400: 'rgb(var(--rose-400) / <alpha-value>)',
+          500: 'rgb(var(--rose-500) / <alpha-value>)'
+        },
+        amber: {
+          200: 'rgb(var(--amber-200) / <alpha-value>)',
+          300: 'rgb(var(--amber-300) / <alpha-value>)'
         },
         ember: '#fb923c'
       },
@@ -45,9 +63,8 @@ const config: Config = {
         magenta: '0 0 30px rgba(232, 121, 249, 0.18)'
       },
       backgroundImage: {
-        grid: 'linear-gradient(rgba(34,211,238,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.055) 1px, transparent 1px)',
-        'radial-glow':
-          'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(34,211,238,0.18), transparent 60%), radial-gradient(ellipse 60% 40% at 85% 110%, rgba(232,121,249,0.12), transparent 60%)'
+        grid: 'var(--grid-image)',
+        'radial-glow': 'var(--radial-glow)'
       },
       animation: {
         'pulse-dot': 'pulseDot 1.6s ease-in-out infinite',
@@ -61,8 +78,8 @@ const config: Config = {
       },
       keyframes: {
         pulseDot: {
-          '0%, 100%': { opacity: '1', boxShadow: '0 0 0 0 rgba(34,211,238,0.6)' },
-          '50%': { opacity: '0.55', boxShadow: '0 0 0 7px rgba(34,211,238,0)' }
+          '0%, 100%': { opacity: '1', boxShadow: '0 0 0 0 rgb(var(--cyan) / 0.6)' },
+          '50%': { opacity: '0.55', boxShadow: '0 0 0 7px rgb(var(--cyan) / 0)' }
         },
         scan: {
           '0%': { transform: 'translateY(-100%)' },

@@ -5,13 +5,139 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --neon: #22d3ee;
-    --neon-soft: rgba(34, 211, 238, 0.16);
-    --magenta: #e879f9;
+
+    /* Surfaces */
+    --color-void: 4 6 13;
+    --color-abyss: 7 11 22;
+    --color-panel: 11 17 32;
+    --color-white: 255 255 255;
+
+    /* Text neutrals */
+    --slate-100: 241 245 249;
+    --slate-200: 226 232 240;
+    --slate-300: 203 213 225;
+    --slate-400: 148 163 184;
+    --slate-500: 100 116 139;
+    --slate-600: 71 85 105;
+
+    /* Brand accents */
+    --cyan: 34 211 238;
+    --cyan-50: 236 254 255;
+    --cyan-100: 207 250 254;
+    --cyan-200: 165 243 252;
+    --cyan-300: 103 232 249;
+    --cyan-400: 34 211 238;
+    --cyan-500: 6 182 212;
+    --cyan-600: 8 145 178;
+    --cyan-700: 14 116 144;
+    --magenta: 232 121 249;
+    --magenta-300: 240 171 252;
+    --magenta-400: 232 121 249;
+    --magenta-500: 217 70 239;
+    --magenta-600: 192 38 211;
+    --lime: 163 230 53;
+    --lime-300: 190 242 100;
+    --lime-400: 163 230 53;
+    --lime-500: 132 204 22;
+    --rose-300: 253 164 175;
+    --rose-400: 251 113 133;
+    --rose-500: 244 63 94;
+    --amber-200: 253 230 138;
+    --amber-300: 252 211 77;
+
+    /* Decorative layers */
+    --neon: rgb(var(--cyan));
+    --neon-soft: rgb(var(--cyan) / 0.16);
+    --magenta-glow: rgb(var(--magenta));
+    --body-glow: rgba(34, 211, 238, 0.08);
+    --selection-bg: rgba(34, 211, 238, 0.28);
+    --selection-fg: #ecfeff;
+    --cover-fallback: #05070f;
+    --panel-strong: rgba(8, 13, 25, 0.9);
+    --preview-bg: #060a14;
+    --grid-image: linear-gradient(rgba(34, 211, 238, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34, 211, 238, 0.055) 1px, transparent 1px);
+    --radial-glow: radial-gradient(
+        ellipse 80% 50% at 50% -20%,
+        rgba(34, 211, 238, 0.18),
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 60% 40% at 85% 110%,
+        rgba(232, 121, 249, 0.12),
+        transparent 60%
+      );
+  }
+
+  [data-theme='light'] {
+    color-scheme: light;
+
+    /* Surfaces */
+    --color-void: 239 244 251;
+    --color-abyss: 255 255 255;
+    --color-panel: 255 255 255;
+    --color-white: 15 23 42;
+
+    /* Text neutrals */
+    --slate-100: 15 23 42;
+    --slate-200: 30 41 59;
+    --slate-300: 51 65 85;
+    --slate-400: 91 107 130;
+    --slate-500: 100 116 139;
+    --slate-600: 71 85 105;
+
+    /* Brand accents are shifted darker for readable contrast on light surfaces */
+    --cyan: 14 116 144;
+    --cyan-50: 236 254 255;
+    --cyan-100: 8 145 178;
+    --cyan-200: 14 116 144;
+    --cyan-300: 8 145 178;
+    --cyan-400: 14 116 144;
+    --cyan-500: 8 145 178;
+    --cyan-600: 14 116 144;
+    --cyan-700: 21 94 117;
+    --magenta: 162 28 175;
+    --magenta-300: 192 38 211;
+    --magenta-400: 162 28 175;
+    --magenta-500: 162 28 175;
+    --magenta-600: 134 25 143;
+    --lime: 77 124 15;
+    --lime-300: 101 163 13;
+    --lime-400: 77 124 15;
+    --lime-500: 63 98 18;
+    --rose-300: 190 18 60;
+    --rose-400: 190 18 60;
+    --rose-500: 225 29 72;
+    --amber-200: 180 83 9;
+    --amber-300: 180 83 9;
+
+    /* Decorative layers */
+    --body-glow: rgba(8, 145, 178, 0.1);
+    --selection-bg: rgba(8, 145, 178, 0.18);
+    --selection-fg: #0f172a;
+    --cover-fallback: #e6edf7;
+    --panel-strong: rgba(255, 255, 255, 0.92);
+    --preview-bg: #f8fafc;
+    --grid-image: linear-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+    --radial-glow: radial-gradient(
+        ellipse 80% 50% at 50% -20%,
+        rgba(8, 145, 178, 0.12),
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 60% 40% at 85% 110%,
+        rgba(192, 38, 211, 0.07),
+        transparent 60%
+      );
   }
 
   * {
     border-color: rgba(148, 163, 184, 0.12);
+  }
+
+  [data-theme='light'] * {
+    border-color: rgba(15, 23, 42, 0.1);
   }
 
   html {
@@ -22,14 +148,14 @@
     @apply bg-void font-sans text-slate-200 antialiased;
     background-image: radial-gradient(
       ellipse 90% 60% at 50% -20%,
-      rgba(34, 211, 238, 0.08),
+      var(--body-glow),
       transparent 60%
     );
   }
 
   ::selection {
-    background: rgba(34, 211, 238, 0.28);
-    color: #ecfeff;
+    background: var(--selection-bg);
+    color: var(--selection-fg);
   }
 
   input,
@@ -50,7 +176,7 @@
   }
 
   .panel-solid {
-    @apply relative border border-white/[0.08] bg-[#080d19];
+    @apply relative border border-white/[0.08] bg-panel;
   }
 
   .panel-hover {
@@ -88,7 +214,7 @@
     position: absolute;
     width: 14px;
     height: 14px;
-    border-color: rgba(34, 211, 238, 0.55);
+    border-color: rgb(var(--cyan) / 0.55);
     pointer-events: none;
   }
   .hud-corners::before {
@@ -113,15 +239,15 @@
   }
 
   .input {
-    @apply w-full rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
+    @apply w-full rounded-sm border border-white/10 bg-abyss px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
   }
 
   .select {
-    @apply w-full appearance-none rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10 bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2364748b'%20stroke-width='2'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E")] bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10;
+    @apply w-full appearance-none rounded-sm border border-white/10 bg-abyss px-3.5 py-2.5 text-sm text-slate-100 outline-none transition focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10 bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2364748b'%20stroke-width='2'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E")] bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10;
   }
 
   .textarea {
-    @apply w-full min-h-[110px] resize-y rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
+    @apply w-full min-h-[110px] resize-y rounded-sm border border-white/10 bg-abyss px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
   }
 
   .btn {
@@ -173,8 +299,8 @@
     background: linear-gradient(
       90deg,
       transparent,
-      rgba(34, 211, 238, 0.4),
-      rgba(232, 121, 249, 0.25),
+      rgb(var(--cyan) / 0.4),
+      rgb(var(--magenta) / 0.25),
       transparent
     );
   }
@@ -210,12 +336,25 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+
+  [data-theme='light'] .panel {
+    box-shadow: 0 24px 48px -38px rgba(15, 23, 42, 0.4);
+  }
+
+  [data-theme='light'] .scanlines,
+  [data-theme='light'] .noise {
+    display: none;
+  }
+
+  [data-theme='light'] [style^='color:'] {
+    filter: brightness(0.72) saturate(1.08);
+  }
 }
 
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: rgba(34, 211, 238, 0.3) transparent;
+    scrollbar-color: rgb(var(--cyan) / 0.3) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
@@ -225,11 +364,11 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(34, 211, 238, 0.24);
+    background: rgb(var(--cyan) / 0.24);
     border-radius: 999px;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: rgba(34, 211, 238, 0.45);
+    background: rgb(var(--cyan) / 0.45);
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -239,4 +378,12 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+}
+
+[data-theme='light'] .btn-solid {
+  color: #f8fafc;
+}
+
+[data-theme='light'] [class~='bg-void/85'] {
+  background-color: rgb(15 23 42 / 0.45);
 }

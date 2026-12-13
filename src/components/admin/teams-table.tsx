@@ -89,7 +89,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
         </div>
       )}
 
-      <div className="border border-white/[0.07] bg-[#070c17]/80">
+      <div className="border border-white/[0.07] bg-abyss/80">
         {teams.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left">

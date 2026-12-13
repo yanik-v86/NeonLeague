@@ -48,7 +48,7 @@ function TeamCard({
           background: `radial-gradient(ellipse 80% 60% at 50% 100%, ${hexToRgba(accent, 0.12)}, transparent 70%)`
         }}
       />
-      <div className="relative h-40 overflow-hidden bg-[#060a14] sm:h-44">
+      <div className="relative h-40 overflow-hidden bg-abyss sm:h-44">
         {isSafeImageUrl(team.coverUrl) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -87,7 +87,7 @@ function TeamCard({
             tag={team.tag}
             logoUrl={team.logoUrl}
             accentColor={accent}
-            className="-mt-8 h-16 w-16 rounded-md bg-[#080d19]"
+            className="-mt-8 h-16 w-16 rounded-md bg-panel"
           />
           <div className="pb-1 text-right">
             <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
@@ -118,10 +118,7 @@ function TeamCard({
               {team.tag}
             </span>
           </div>
-          <p
-            className="mt-1 font-sans text-sm italic leading-snug text-slate-400"
-            style={{ color: hexToRgba('#e2e8f0', 0.8) }}
-          >
+          <p className="mt-1 font-sans text-sm italic leading-snug text-slate-400">
             «{team.motto || 'Без девиза'}»
           </p>
           <p className="mt-2 line-clamp-2 text-sm leading-snug text-slate-400">
@@ -138,7 +135,7 @@ function TeamCard({
                   name={player.nickname}
                   photoUrl={player.photoUrl}
                   accentColor={accent}
-                  className="h-7 w-7 border-2 border-[#080d19]"
+                  className="h-7 w-7 border-2 border-panel"
                 />
               ))}
             </div>
@@ -188,7 +185,7 @@ function TeamModal({
       aria-label={`Профиль команды ${team.name}`}
     >
       <div
-        className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-white/10 bg-[#070c17] shadow-[0_0_80px_rgba(34,211,238,0.08)] scrollbar-thin sm:max-h-[88vh]"
+        className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-white/10 bg-abyss shadow-[0_0_80px_rgba(34,211,238,0.08)] scrollbar-thin sm:max-h-[88vh]"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -211,10 +208,10 @@ function TeamModal({
           ) : (
             <div
               className="h-full w-full"
-              style={{ background: `linear-gradient(135deg, ${hexToRgba(accent, 0.25)}, #05070f)` }}
+              style={{ background: `linear-gradient(135deg, ${hexToRgba(accent, 0.25)}, var(--cover-fallback))` }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070c17] via-[#070c17]/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/40 to-transparent" />
           <div className="absolute inset-x-0 top-0 h-px" style={{ backgroundColor: accent }} />
         </div>
 
@@ -225,7 +222,7 @@ function TeamModal({
               tag={team.tag}
               logoUrl={team.logoUrl}
               accentColor={accent}
-              className="h-24 w-24 rounded-md bg-[#070c17] sm:h-28 sm:w-28"
+              className="h-24 w-24 rounded-md bg-abyss sm:h-28 sm:w-28"
             />
             <div className="min-w-0 pb-1">
               <div className="flex flex-wrap items-center gap-2">

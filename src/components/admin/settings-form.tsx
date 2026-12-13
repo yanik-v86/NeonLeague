@@ -167,7 +167,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           </div>
         )}
 
-        <div className="flex justify-end border border-white/[0.07] bg-[#070c17]/80 px-4 py-3">
+        <div className="flex justify-end border border-white/[0.07] bg-abyss/80 px-4 py-3">
           <button type="submit" className="btn-solid" disabled={saving}>
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -184,7 +184,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           <span>live preview</span>
           <span className="text-cyan/75">display header</span>
         </div>
-        <div className="relative overflow-hidden border border-white/10 bg-[#060a14] p-5">
+        <div className="relative overflow-hidden border border-white/10 bg-abyss p-5">
           <div className="absolute inset-0 bg-grid opacity-40 [background-size:32px_32px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_0%,black,transparent)]" />
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/60 to-transparent" />
           <div className="relative">

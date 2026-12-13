@@ -127,7 +127,7 @@ function MatchCard({
   return (
     <div
       className={cn(
-        'group relative border bg-[#070c17]/90 p-2 transition-all duration-300 hover:z-10 hover:-translate-y-0.5',
+        'group relative border bg-abyss/90 p-2 transition-all duration-300 hover:z-10 hover:-translate-y-0.5',
         live
           ? 'border-cyan/40 shadow-[0_0_24px_rgba(34,211,238,0.1)]'
           : isFinal
@@ -277,7 +277,7 @@ function ChampionBanner({ tournament }: { tournament: TournamentData }) {
       className="relative mb-5 overflow-hidden border p-5 sm:p-6"
       style={{
         borderColor: hexToRgba(champion.accentColor, 0.45),
-        background: `radial-gradient(ellipse 80% 120% at 85% 0%, ${hexToRgba(champion.accentColor, 0.18)}, transparent 60%), rgba(8,13,25,0.9)`
+        background: `radial-gradient(ellipse 80% 120% at 85% 0%, ${hexToRgba(champion.accentColor, 0.18)}, transparent 60%), var(--panel-strong)`
       }}
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/60 to-transparent" />

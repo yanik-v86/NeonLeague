@@ -45,7 +45,7 @@ export function AdminCard({
   return (
     <section
       className={
-        'border border-white/[0.07] bg-[#070c17]/80 backdrop-blur-sm ' +
+        'border border-white/[0.07] bg-abyss/80 backdrop-blur-sm ' +
         (className || '')
       }
     >

@@ -14,7 +14,7 @@ export default async function AdminPanelLayout({
   const settings = await getSettings()
 
   return (
-    <div className="relative min-h-screen bg-[#04070e]">
+    <div className="relative min-h-screen bg-void">
       <div
         aria-hidden
         className="pointer-events-none fixed inset-0 z-0 bg-grid opacity-30 [background-size:64px_64px] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_0%,black,transparent_80%)]"

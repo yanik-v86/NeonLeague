@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
 import { LiveBadge, useRealtime } from '@/components/realtime-provider'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { cn } from '@/lib/utils'
 
 const links = [
@@ -155,6 +156,7 @@ export function SiteHeader({
           <span className="hidden font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400 xl:inline">
             {dates}
           </span>
+          <ThemeToggle />
           <FullscreenButton />
           <Link
             href="/admin"

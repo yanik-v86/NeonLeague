@@ -98,7 +98,7 @@ export function ImageUpload({
           compact ? 'h-24' : 'h-32',
           dragging
             ? 'border-cyan/60 bg-cyan/[0.06]'
-            : 'border-white/15 bg-[#060a14] hover:border-cyan/40 hover:bg-cyan/[0.03]'
+            : 'border-white/15 bg-abyss hover:border-cyan/40 hover:bg-cyan/[0.03]'
         )}
       >
         {isSafeImageUrl(value) ? (
