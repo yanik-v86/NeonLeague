@@ -358,7 +358,10 @@ export async function POST(request: Request) {
   Темы переключаются атрибутом `data-theme="dark|light"` на `<html>`; выбор хранится в
   `localStorage` под ключом `neon-league-theme` (скрипт в `app/layout.tsx`).
 - Шрифты: `font-display` — Orbitron, `font-sans` — Rajdhani, `font-mono` — JetBrains Mono
-  (подключены локально через `@fontsource`). Типографика — uppercase + tracking для
+  (подключены локально через `@fontsource`). Orbitron и Rajdhani содержат только латиницу,
+  поэтому вторыми в стеке стоят кириллические пары: `Russo One` (display) и
+  `Exo 2 Variable` (sans). Кириллица подхватывается их `unicode-range`-сабсетами, так что
+  русский текст не падает в системный шрифт. Типографика — uppercase + tracking для
   техничных подписей.
 - Готовые классы из `globals.css`: `.container-wide`, `.panel`, `.panel-solid`, `.panel-hover`,
   `.hud-corners`, `.cyber-clip`, `.eyebrow`, `.label`, `.input`, `.select`, `.textarea`, `.btn`,

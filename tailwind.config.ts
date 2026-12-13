@@ -52,9 +52,18 @@ const config: Config = {
         },
         ember: '#fb923c'
       },
+      // Orbitron and Rajdhani ship Latin glyphs only, so Cyrillic text would
+      // otherwise fall back to the OS UI font. The second family in each stack
+      // covers Cyrillic through its own unicode-range subset.
       fontFamily: {
-        display: ['Orbitron', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        sans: ['Rajdhani', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Orbitron', '"Russo One"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: [
+          'Rajdhani',
+          '"Exo 2 Variable"',
+          'ui-sans-serif',
+          'system-ui',
+          'sans-serif'
+        ],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
       },
       boxShadow: {

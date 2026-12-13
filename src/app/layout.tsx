@@ -9,6 +9,11 @@ import '@fontsource/rajdhani/700.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import '@fontsource/jetbrains-mono/700.css'
+// Cyrillic companions: Rajdhani/Orbitron are Latin-only, so these take over
+// for Russian text via their cyrillic unicode-range subsets.
+import '@fontsource-variable/exo-2/wght.css'
+import '@fontsource-variable/exo-2/wght-italic.css'
+import '@fontsource/russo-one/400.css'
 import './globals.css'
 
 export const metadata: Metadata = {
