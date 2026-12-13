@@ -78,7 +78,7 @@ export function AdminPlayersTable({
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               className="input py-2 pl-9 text-xs"
               placeholder="Поиск по нику, имени…"
@@ -100,7 +100,7 @@ export function AdminPlayersTable({
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
+          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
             {filtered.length} / {players.length} игроков
           </span>
           <Link href="/admin/players/new" className="btn-solid">
@@ -145,10 +145,10 @@ export function AdminPlayersTable({
                           className="h-9 w-9"
                         />
                         <div className="min-w-0">
-                          <div className="truncate font-display text-[10px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                          <div className="truncate font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-200">
                             {player.nickname}
                           </div>
-                          <div className="mt-0.5 truncate font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                          <div className="mt-0.5 truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                             {player.fullName || player.country || '—'}
                           </div>
                         </div>
@@ -164,17 +164,17 @@ export function AdminPlayersTable({
                             accentColor={player.team.accentColor}
                             className="h-6 w-6 rounded-[2px]"
                           />
-                          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">
+                          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
                             {player.team.tag}
                           </span>
                         </div>
                       ) : (
-                        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
                           free agent
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-slate-400">
                       {player.role || '—'}
                     </td>
                     <td className="px-4 py-3 font-display text-sm font-black tabular-nums text-white">
@@ -183,10 +183,10 @@ export function AdminPlayersTable({
                     <td className="px-4 py-3">
                       <span
                         className={cn(
-                          'inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.14em]',
+                          'inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.14em]',
                           player.isActive
                             ? 'border-cyan/25 bg-cyan/[0.05] text-cyan/80'
-                            : 'border-white/10 bg-white/[0.02] text-slate-600'
+                            : 'border-white/10 bg-white/[0.02] text-slate-400'
                         )}
                       >
                         <span
@@ -202,7 +202,7 @@ export function AdminPlayersTable({
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           href={`/admin/players/${player.id}`}
-                          className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
+                          className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
                         >
                           <Pencil className="h-3 w-3" />
                           изменить
@@ -211,7 +211,7 @@ export function AdminPlayersTable({
                           type="button"
                           onClick={() => remove(player)}
                           disabled={deletingId === player.id}
-                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-500 transition hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40"
+                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40"
                           title="Удалить игрока"
                         >
                           {deletingId === player.id ? (
@@ -229,11 +229,11 @@ export function AdminPlayersTable({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <UserRound className="h-8 w-8 text-cyan/40" />
+            <UserRound className="h-8 w-8 text-cyan/70" />
             <p className="font-display text-sm uppercase tracking-[0.14em] text-slate-300">
               {query || teamFilter !== 'all' ? 'Игроки не найдены' : 'Игроков пока нет'}
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-400">
               {query || teamFilter !== 'all'
                 ? 'Измените фильтры поиска.'
                 : 'Добавьте игроков и распределите их по командам.'}

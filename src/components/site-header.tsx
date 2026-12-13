@@ -39,8 +39,8 @@ function LiveClock() {
     return () => window.clearInterval(timer)
   }, [])
   return (
-    <span className="hidden items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-slate-400 sm:inline-flex">
-      <span className="text-slate-600">MSK</span>
+    <span className="hidden items-center gap-2 font-mono text-[12px] tracking-[0.16em] text-slate-400 sm:inline-flex">
+      <span className="text-slate-400">MSK</span>
       <span className="text-slate-200 tabular-nums" suppressHydrationWarning>
         {now}
       </span>
@@ -109,7 +109,7 @@ export function SiteHeader({
             <span className="block truncate font-display text-sm font-bold tracking-[0.2em] text-white sm:text-base">
               {name}
             </span>
-            <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.24em] text-cyan/70">
+            <span className="mt-0.5 block font-mono text-[11px] uppercase tracking-[0.24em] text-cyan/90">
               tournament live system
             </span>
           </span>
@@ -125,8 +125,8 @@ export function SiteHeader({
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  'group relative inline-flex items-center gap-2 px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] transition',
-                  active ? 'text-cyan' : 'text-slate-500 hover:text-slate-200'
+                  'group relative inline-flex items-center gap-2 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] transition',
+                  active ? 'text-cyan' : 'text-slate-400 hover:text-slate-200'
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -144,7 +144,7 @@ export function SiteHeader({
             <LiveBadge />
             <LiveClock />
             {lastEventAt && (
-              <span className="hidden font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600 xl:inline">
+              <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400 xl:inline">
                 sync {new Date(lastEventAt).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow' })}
               </span>
             )}
@@ -152,13 +152,13 @@ export function SiteHeader({
           <span className="md:hidden">
             <LiveBadge showLabel={false} />
           </span>
-          <span className="hidden font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500 xl:inline">
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400 xl:inline">
             {dates}
           </span>
           <FullscreenButton />
           <Link
             href="/admin"
-            className="inline-flex h-9 items-center gap-2 border border-cyan/25 bg-cyan/[0.06] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-cyan transition hover:border-cyan/60 hover:bg-cyan/10"
+            className="inline-flex h-9 items-center gap-2 border border-cyan/25 bg-cyan/[0.06] px-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-cyan transition hover:border-cyan/60 hover:bg-cyan/10"
             title="Панель администратора"
           >
             <LogIn className="h-3.5 w-3.5" />
@@ -177,8 +177,8 @@ export function SiteHeader({
               key={link.href}
               href={link.href}
               className={cn(
-                'inline-flex flex-1 items-center justify-center gap-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em]',
-                active ? 'text-cyan' : 'text-slate-500'
+                'inline-flex flex-1 items-center justify-center gap-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em]',
+                active ? 'text-cyan' : 'text-slate-400'
               )}
             >
               <Icon className="h-3.5 w-3.5" />

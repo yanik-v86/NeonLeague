@@ -30,7 +30,7 @@ export function PlayerAvatar({ name, photoUrl, accentColor, className }: Props) 
         />
       ) : (
         <span
-          className="font-display text-[10px] font-bold tracking-wider"
+          className="font-display text-[11px] font-bold tracking-wider"
           style={{ color: accent }}
         >
           {initials(name)}

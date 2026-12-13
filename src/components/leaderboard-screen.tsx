@@ -81,7 +81,7 @@ function PodiumCard({
       <div className="relative flex items-start justify-between">
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.22em]',
+            'inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.22em]',
             featured ? 'text-amber-200' : 'text-slate-400'
           )}
           style={{
@@ -117,14 +117,14 @@ function PodiumCard({
             {subtitle}
           </p>
         )}
-        <div className="mt-3 flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+        <div className="mt-3 flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
           {meta}
         </div>
       </div>
 
       <div className="relative mt-auto flex items-end justify-between gap-3 border-t border-white/[0.06] pt-4">
         <div>
-          <div className="font-mono text-[9px] uppercase tracking-[0.24em] text-slate-500">
+          <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-400">
             points
           </div>
           <div
@@ -136,7 +136,7 @@ function PodiumCard({
         </div>
         <span
           className={cn(
-            'inline-flex items-center gap-1 border px-2 py-1 font-mono text-[10px] font-bold tabular-nums',
+            'inline-flex items-center gap-1 border px-2 py-1 font-mono text-[11px] font-bold tabular-nums',
             gain >= 0
               ? 'border-cyan/25 bg-cyan/[0.06] text-cyan'
               : 'border-rose-400/25 bg-rose-400/[0.06] text-rose-300'
@@ -199,7 +199,7 @@ function TeamPodium({ teams }: { teams: TeamStanding[] }) {
                 {team.city && (
                   <>
                     <span className="h-3 w-px bg-white/10" />
-                    <span className="normal-case tracking-normal text-slate-500">{team.city}</span>
+                    <span className="normal-case tracking-normal text-slate-400">{team.city}</span>
                   </>
                 )}
               </>
@@ -272,7 +272,7 @@ function TeamRow({ team, topScore }: { team: TeamStanding; topScore: number }) {
       href={`/teams#${team.id}`}
       className="group grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-white/[0.04] px-3 py-3 transition-colors hover:bg-white/[0.025] sm:px-5 md:grid-cols-[52px_minmax(0,1fr)_minmax(110px,190px)_120px]"
     >
-      <div className="font-mono text-lg font-bold tabular-nums text-slate-500 group-hover:text-cyan">
+      <div className="font-mono text-lg font-bold tabular-nums text-slate-400 group-hover:text-cyan">
         {String(team.rank).padStart(2, '0')}
       </div>
       <div className="flex min-w-0 items-center gap-3">
@@ -285,11 +285,11 @@ function TeamRow({ team, topScore }: { team: TeamStanding; topScore: number }) {
         />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="truncate font-display text-[11px] font-bold uppercase tracking-[0.1em] text-slate-100 sm:text-xs">
+            <span className="truncate font-display text-[12px] font-bold uppercase tracking-[0.1em] text-slate-100 sm:text-xs">
               {team.name}
             </span>
             <span
-              className="hidden border px-1.5 py-0.5 font-mono text-[9px] font-bold sm:inline"
+              className="hidden border px-1.5 py-0.5 font-mono text-[11px] font-bold sm:inline"
               style={{
                 color: team.accentColor,
                 borderColor: hexToRgba(team.accentColor, 0.28),
@@ -299,7 +299,7 @@ function TeamRow({ team, topScore }: { team: TeamStanding; topScore: number }) {
               {team.tag}
             </span>
           </div>
-          <div className="mt-0.5 truncate font-mono text-[9px] uppercase tracking-[0.14em] text-slate-600">
+          <div className="mt-0.5 truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
             {team.motto || team.city || `${team.playerCount} игрока`}
           </div>
         </div>
@@ -315,15 +315,15 @@ function TeamRow({ team, topScore }: { team: TeamStanding; topScore: number }) {
             }}
           />
         </div>
-        <span className="w-10 text-right font-mono text-[9px] tabular-nums text-slate-600">
+        <span className="w-10 text-right font-mono text-[11px] tabular-nums text-slate-400">
           {width}%
         </span>
       </div>
       <div className="flex items-center justify-end gap-2.5">
         <span
           className={cn(
-            'hidden font-mono text-[10px] font-bold tabular-nums sm:inline',
-            team.gain >= 0 ? 'text-cyan/70' : 'text-rose-300/80'
+            'hidden font-mono text-[11px] font-bold tabular-nums sm:inline',
+            team.gain >= 0 ? 'text-cyan/90' : 'text-rose-300/80'
           )}
           title="Прирост за 24 часа"
         >
@@ -342,7 +342,7 @@ function PlayerRow({ player, topScore }: { player: PlayerStanding; topScore: num
   const width = Math.max(4, Math.round((player.total / Math.max(topScore, 1)) * 100))
   return (
     <div className="group grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-white/[0.04] px-3 py-3 transition-colors hover:bg-white/[0.025] sm:px-5 md:grid-cols-[52px_minmax(0,1fr)_minmax(110px,190px)_120px]">
-      <div className="font-mono text-lg font-bold tabular-nums text-slate-500 group-hover:text-cyan">
+      <div className="font-mono text-lg font-bold tabular-nums text-slate-400 group-hover:text-cyan">
         {String(player.rank).padStart(2, '0')}
       </div>
       <div className="flex min-w-0 items-center gap-3">
@@ -359,7 +359,7 @@ function PlayerRow({ player, topScore }: { player: PlayerStanding; topScore: num
             </span>
             {player.team && (
               <span
-                className="hidden border px-1.5 py-0.5 font-mono text-[9px] font-bold sm:inline"
+                className="hidden border px-1.5 py-0.5 font-mono text-[11px] font-bold sm:inline"
                 style={{
                   color: accent,
                   borderColor: hexToRgba(accent, 0.28),
@@ -370,7 +370,7 @@ function PlayerRow({ player, topScore }: { player: PlayerStanding; topScore: num
               </span>
             )}
           </div>
-          <div className="mt-0.5 truncate font-mono text-[9px] uppercase tracking-[0.14em] text-slate-600">
+          <div className="mt-0.5 truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
             {[player.role, player.fullName].filter(Boolean).join(' · ') || 'Игрок'}
           </div>
         </div>
@@ -386,15 +386,15 @@ function PlayerRow({ player, topScore }: { player: PlayerStanding; topScore: num
             }}
           />
         </div>
-        <span className="w-10 text-right font-mono text-[9px] tabular-nums text-slate-600">
+        <span className="w-10 text-right font-mono text-[11px] tabular-nums text-slate-400">
           {width}%
         </span>
       </div>
       <div className="flex items-center justify-end gap-2.5">
         <span
           className={cn(
-            'hidden font-mono text-[10px] font-bold tabular-nums sm:inline',
-            player.gain >= 0 ? 'text-cyan/70' : 'text-rose-300/80'
+            'hidden font-mono text-[11px] font-bold tabular-nums sm:inline',
+            player.gain >= 0 ? 'text-cyan/90' : 'text-rose-300/80'
           )}
           title="Прирост за 24 часа"
         >
@@ -411,8 +411,8 @@ function PlayerRow({ player, topScore }: { player: PlayerStanding; topScore: num
 function LiveFeed({ events }: { events: PointEventView[] }) {
   if (!events.length) {
     return (
-      <div className="panel flex items-center gap-3 px-5 py-4 text-sm text-slate-500">
-        <Radio className="h-4 w-4 text-cyan/60" />
+      <div className="panel flex items-center gap-3 px-5 py-4 text-sm text-slate-400">
+        <Radio className="h-4 w-4 text-cyan/80" />
         Пока нет начислений. Как только администратор добавит баллы, они появятся здесь.
       </div>
     )
@@ -425,11 +425,11 @@ function LiveFeed({ events }: { events: PointEventView[] }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-2.5">
         <div className="flex items-center gap-3">
           <LiveBadge />
-          <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-slate-500">
+          <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-400">
             live feed // начисления
           </span>
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-600">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
           hover to pause
         </span>
       </div>
@@ -446,7 +446,7 @@ function LiveFeed({ events }: { events: PointEventView[] }) {
               >
                 <span
                   className={cn(
-                    'font-mono text-[11px] font-bold tabular-nums',
+                    'font-mono text-[12px] font-bold tabular-nums',
                     positive ? 'text-cyan' : 'text-rose-300'
                   )}
                 >
@@ -454,20 +454,20 @@ function LiveFeed({ events }: { events: PointEventView[] }) {
                 </span>
                 <span className="h-3 w-px bg-white/10" />
                 <span
-                  className="max-w-[190px] truncate font-display text-[10px] font-bold uppercase tracking-[0.1em]"
+                  className="max-w-[190px] truncate font-display text-[11px] font-bold uppercase tracking-[0.1em]"
                   style={{ color: accent }}
                 >
                   {target}
                 </span>
                 {event.team && event.player && (
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-600">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                     {event.team.tag}
                   </span>
                 )}
-                <span className="max-w-[230px] truncate text-xs text-slate-500">
+                <span className="max-w-[230px] truncate text-xs text-slate-400">
                   {event.reason}
                 </span>
-                <span className="font-mono text-[9px] tabular-nums text-slate-700">
+                <span className="font-mono text-[11px] tabular-nums text-slate-400">
                   {fmtDate(event.createdAt, true)}
                 </span>
               </div>
@@ -495,10 +495,10 @@ function StatTile({
   return (
     <div className="hud-corners relative border border-white/[0.07] bg-panel/50 px-4 py-3.5 backdrop-blur-sm">
       <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-slate-500">
+        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
           {label}
         </span>
-        <span className="text-slate-600" style={{ color: hexToRgba(accent, 0.7) }}>
+        <span className="text-slate-400" style={{ color: hexToRgba(accent, 0.7) }}>
           {icon}
         </span>
       </div>
@@ -508,7 +508,7 @@ function StatTile({
       >
         {value}
       </div>
-      <div className="mt-1 truncate font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
+      <div className="mt-1 truncate font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
         {sub}
       </div>
     </div>
@@ -552,7 +552,7 @@ export function LeaderboardScreen({
                 live standings // season 04
               </span>
               <span className="hidden h-3 w-px bg-white/10 sm:block" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
                 {settings.organizer}
               </span>
             </div>
@@ -567,20 +567,20 @@ export function LeaderboardScreen({
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                <CalendarDays className="h-3.5 w-3.5 text-cyan/70" />
+              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                <CalendarDays className="h-3.5 w-3.5 text-cyan/90" />
                 {settings.eventDates}
               </span>
-              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                <MapPin className="h-3.5 w-3.5 text-cyan/70" />
+              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                <MapPin className="h-3.5 w-3.5 text-cyan/90" />
                 {settings.venue}
               </span>
-              <span className="inline-flex items-center gap-2 border border-cyan/20 bg-cyan/[0.05] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan/90">
+              <span className="inline-flex items-center gap-2 border border-cyan/20 bg-cyan/[0.05] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90">
                 <Trophy className="h-3.5 w-3.5" />
                 prize pool {settings.prizePool}
               </span>
               {data.tournament && (
-                <span className="inline-flex items-center gap-2 border border-magenta/20 bg-magenta/[0.05] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-magenta-300">
+                <span className="inline-flex items-center gap-2 border border-magenta/20 bg-magenta/[0.05] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-magenta-300">
                   <Swords className="h-3.5 w-3.5" />
                   {data.tournament.status === 'LIVE'
                     ? 'playoff live'
@@ -612,7 +612,7 @@ export function LeaderboardScreen({
               value={
                 <span>
                   <AnimatedNumber value={data.stats.finishedMatches} />
-                  <span className="ml-1 font-mono text-sm text-slate-600">
+                  <span className="ml-1 font-mono text-sm text-slate-400">
                     /{data.stats.matches}
                   </span>
                 </span>
@@ -642,7 +642,7 @@ export function LeaderboardScreen({
               {tab === 'teams' ? 'Сильнейшие команды' : 'Сильнейшие игроки'}
             </h2>
           </div>
-          <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-600">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
             {tab === 'teams'
               ? `${data.teams.length} команд · командный зачёт`
               : `${data.players.length} игроков · личный зачёт`}
@@ -669,10 +669,10 @@ export function LeaderboardScreen({
               type="button"
               onClick={() => setTab('teams')}
               className={cn(
-                'relative px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition sm:px-5',
+                'relative px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition sm:px-5',
                 tab === 'teams'
                   ? 'border border-cyan/30 bg-cyan/[0.07] text-cyan'
-                  : 'border border-transparent text-slate-500 hover:text-slate-300'
+                  : 'border border-transparent text-slate-400 hover:text-slate-300'
               )}
             >
               <Users className="mr-2 inline h-3.5 w-3.5" />
@@ -682,18 +682,18 @@ export function LeaderboardScreen({
               type="button"
               onClick={() => setTab('players')}
               className={cn(
-                'relative px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] transition sm:px-5',
+                'relative px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition sm:px-5',
                 tab === 'players'
                   ? 'border border-cyan/30 bg-cyan/[0.07] text-cyan'
-                  : 'border border-transparent text-slate-500 hover:text-slate-300'
+                  : 'border border-transparent text-slate-400 hover:text-slate-300'
               )}
             >
               <UserRound className="mr-2 inline h-3.5 w-3.5" />
               Индивидуальный
             </button>
           </div>
-          <span className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
-            <Radio className="h-3 w-3 text-cyan/60" />
+          <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+            <Radio className="h-3 w-3 text-cyan/80" />
             updated {fmtDate(updated, true)} MSK
           </span>
         </div>
@@ -713,7 +713,7 @@ export function LeaderboardScreen({
                   <TeamRow key={team.id} team={team} topScore={topScore} />
                 ))
               ) : (
-                <div className="px-5 py-8 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-slate-600">
+                <div className="px-5 py-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
                   Все команды на пьедестале
                 </div>
               )
@@ -722,7 +722,7 @@ export function LeaderboardScreen({
                 <PlayerRow key={player.id} player={player} topScore={topPlayerScore} />
               ))
             ) : (
-              <div className="px-5 py-8 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-slate-600">
+              <div className="px-5 py-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
                 Все игроки на пьедестале
               </div>
             )}
@@ -740,11 +740,11 @@ export function LeaderboardScreen({
 function EmptyState() {
   return (
     <div className="panel flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-      <Trophy className="h-8 w-8 text-cyan/50" />
+      <Trophy className="h-8 w-8 text-cyan/75" />
       <p className="font-display text-sm uppercase tracking-[0.16em] text-slate-300">
         Данные ещё не добавлены
       </p>
-      <p className="max-w-md text-sm text-slate-500">
+      <p className="max-w-md text-sm text-slate-400">
         Создайте команды и начислите баллы в панели администратора — таблица обновится
         мгновенно.
       </p>

@@ -38,7 +38,7 @@ function Stat({
   return (
     <div className="hud-corners relative border border-white/[0.07] bg-[#070c17]/80 px-4 py-4">
       <div className="flex items-start justify-between">
-        <span className="font-mono text-[8px] uppercase tracking-[0.22em] text-slate-500">
+        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
           {label}
         </span>
         <span style={{ color: hexToRgba(accent, 0.8) }}>{icon}</span>
@@ -49,7 +49,7 @@ function Stat({
       >
         {value}
       </div>
-      <div className="mt-1 truncate font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+      <div className="mt-1 truncate font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
         {sub}
       </div>
     </div>
@@ -135,7 +135,7 @@ export default async function AdminDashboardPage() {
           action={
             <Link
               href="/admin/points"
-              className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 hover:text-cyan"
+              className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90 hover:text-cyan"
             >
               все баллы
               <ArrowUpRight className="h-3 w-3" />
@@ -155,7 +155,7 @@ export default async function AdminDashboardPage() {
                     key={team.id}
                     className="flex items-center gap-3 border-b border-white/[0.04] px-4 py-3 last:border-0 sm:px-5"
                   >
-                    <span className="w-6 font-mono text-[11px] tabular-nums text-slate-500">
+                    <span className="w-6 font-mono text-[12px] tabular-nums text-slate-400">
                       {String(team.rank).padStart(2, '0')}
                     </span>
                     <TeamLogo
@@ -167,7 +167,7 @@ export default async function AdminDashboardPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-display text-[10px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                        <span className="truncate font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-200">
                           {team.name}
                         </span>
                         <span className="font-display text-sm font-black tabular-nums text-white">
@@ -187,8 +187,8 @@ export default async function AdminDashboardPage() {
                         </div>
                         <span
                           className={cn(
-                            'w-12 text-right font-mono text-[8px] tabular-nums',
-                            team.gain >= 0 ? 'text-cyan/60' : 'text-rose-300/70'
+                            'w-12 text-right font-mono text-[11px] tabular-nums',
+                            team.gain >= 0 ? 'text-cyan/80' : 'text-rose-300/70'
                           )}
                         >
                           {fmtSigned(team.gain)}
@@ -201,7 +201,7 @@ export default async function AdminDashboardPage() {
             </div>
           ) : (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm text-slate-500">Команд пока нет.</p>
+              <p className="text-sm text-slate-400">Команд пока нет.</p>
               <Link href="/admin/teams/new" className="btn-primary mt-4">
                 Создать первую команду
               </Link>
@@ -215,7 +215,7 @@ export default async function AdminDashboardPage() {
           action={
             <Link
               href="/admin/tournament"
-              className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 hover:text-cyan"
+              className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90 hover:text-cyan"
             >
               управление
               <ArrowUpRight className="h-3 w-3" />
@@ -227,12 +227,12 @@ export default async function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span
                 className={cn(
-                  'inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[8px] font-bold uppercase tracking-[0.18em]',
+                  'inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.18em]',
                   tournament?.status === 'LIVE'
                     ? 'border-cyan/30 bg-cyan/[0.06] text-cyan'
                     : tournament?.status === 'FINISHED'
                       ? 'border-lime/30 bg-lime/[0.06] text-lime'
-                      : 'border-white/10 bg-white/[0.02] text-slate-500'
+                      : 'border-white/10 bg-white/[0.02] text-slate-400'
                 )}
               >
                 <Radio className="h-2.5 w-2.5" />
@@ -244,7 +244,7 @@ export default async function AdminDashboardPage() {
                       ? 'draft'
                       : 'не создан'}
               </span>
-              <span className="font-mono text-[9px] tabular-nums text-slate-500">
+              <span className="font-mono text-[11px] tabular-nums text-slate-400">
                 {progress}%
               </span>
             </div>
@@ -254,7 +254,7 @@ export default async function AdminDashboardPage() {
                 style={{ width: `${progress}%`, boxShadow: '0 0 10px rgba(34,211,238,0.5)' }}
               />
             </div>
-            <div className="mt-2 flex justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+            <div className="mt-2 flex justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               <span>
                 {finished} завершено
               </span>
@@ -274,13 +274,13 @@ export default async function AdminDashboardPage() {
                         key={round.round}
                         className="flex items-center gap-2 border border-white/[0.05] bg-white/[0.015] px-2.5 py-2"
                       >
-                        <span className="w-9 font-mono text-[8px] uppercase tracking-[0.14em] text-cyan/60">
+                        <span className="w-9 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan/80">
                           {round.shortLabel}
                         </span>
-                        <span className="flex-1 truncate font-display text-[9px] uppercase tracking-[0.08em] text-slate-400">
+                        <span className="flex-1 truncate font-display text-[11px] uppercase tracking-[0.08em] text-slate-400">
                           {round.label}
                         </span>
-                        <span className="font-mono text-[8px] tabular-nums text-slate-500">
+                        <span className="font-mono text-[11px] tabular-nums text-slate-400">
                           {done}/{roundMatches.length}
                         </span>
                       </div>
@@ -289,19 +289,19 @@ export default async function AdminDashboardPage() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-2 border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-                  <Trophy className="h-4 w-4 text-amber-300/70" />
+                  <Trophy className="h-4 w-4 text-amber-300/90" />
                   <div className="min-w-0">
-                    <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                       champion
                     </div>
-                    <div className="truncate font-display text-[10px] font-bold uppercase tracking-[0.08em] text-slate-300">
+                    <div className="truncate font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-300">
                       {tournament.champion?.name || 'ещё не определён'}
                     </div>
                   </div>
                 </div>
               </>
             ) : (
-              <div className="mt-4 border border-dashed border-white/10 px-4 py-5 text-center text-sm text-slate-500">
+              <div className="mt-4 border border-dashed border-white/10 px-4 py-5 text-center text-sm text-slate-400">
                 Сформируйте сетку из команд, чтобы запустить плей-офф.
               </div>
             )}
@@ -318,7 +318,7 @@ export default async function AdminDashboardPage() {
           description="Лента изменений зачёта"
           className="xl:col-span-7"
           action={
-            <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.16em] text-cyan/50">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/75">
               <span className="h-1 w-1 animate-pulse-dot rounded-full bg-cyan" />
               live
             </span>
@@ -335,24 +335,24 @@ export default async function AdminDashboardPage() {
                   >
                     <span
                       className={cn(
-                        'w-10 font-mono text-[11px] font-bold tabular-nums',
+                        'w-10 font-mono text-[12px] font-bold tabular-nums',
                         positive ? 'text-cyan' : 'text-rose-300'
                       )}
                     >
                       {fmtSigned(event.amount)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-display text-[9px] font-bold uppercase tracking-[0.08em] text-slate-300">
+                      <div className="truncate font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-300">
                         {event.player?.nickname || event.team?.name || 'LEAGUE'}
                         {event.player && event.team && (
-                          <span className="ml-2 font-mono text-[8px] text-slate-600">
+                          <span className="ml-2 font-mono text-[11px] text-slate-400">
                             {event.team.tag}
                           </span>
                         )}
                       </div>
-                      <div className="truncate text-xs text-slate-600">{event.reason}</div>
+                      <div className="truncate text-xs text-slate-400">{event.reason}</div>
                     </div>
-                    <span className="hidden font-mono text-[8px] uppercase tracking-[0.12em] text-slate-700 sm:inline">
+                    <span className="hidden font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400 sm:inline">
                       {fmtDate(event.createdAt, true)}
                     </span>
                   </div>
@@ -360,7 +360,7 @@ export default async function AdminDashboardPage() {
               })}
             </div>
           ) : (
-            <div className="px-5 py-10 text-center text-sm text-slate-500">
+            <div className="px-5 py-10 text-center text-sm text-slate-400">
               Начислений пока нет.
             </div>
           )}
@@ -377,16 +377,16 @@ export default async function AdminDashboardPage() {
           <AdminCard title="Формат события">
             <div className="space-y-2 p-4">
               <div className="flex items-center gap-2 text-sm text-slate-400">
-                <CalendarDays className="h-3.5 w-3.5 text-cyan/60" />
+                <CalendarDays className="h-3.5 w-3.5 text-cyan/80" />
                 {settings.eventDates}
               </div>
               <div className="flex items-center gap-2 text-sm text-slate-400">
-                <Trophy className="h-3.5 w-3.5 text-cyan/60" />
+                <Trophy className="h-3.5 w-3.5 text-cyan/80" />
                 {settings.prizePool}
               </div>
               <Link
                 href="/admin/settings"
-                className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 hover:text-cyan"
+                className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90 hover:text-cyan"
               >
                 изменить оформление
                 <ArrowUpRight className="h-3 w-3" />

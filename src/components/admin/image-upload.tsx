@@ -60,14 +60,14 @@ export function ImageUpload({
   return (
     <div className={className}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.22em] text-slate-400">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
           {label}
         </span>
         {value && (
           <button
             type="button"
             onClick={() => onChange('')}
-            className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500 transition hover:text-rose-300"
+            className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400 transition hover:text-rose-300"
           >
             <Trash2 className="h-3 w-3" />
             удалить
@@ -110,7 +110,7 @@ export function ImageUpload({
               className={cn('h-full w-full object-cover', previewClassName)}
             />
             <div className="absolute inset-0 flex items-center justify-center bg-void/60 opacity-0 transition group-hover:opacity-100">
-              <span className="inline-flex items-center gap-2 border border-white/20 bg-void/80 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white">
+              <span className="inline-flex items-center gap-2 border border-white/20 bg-void/80 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-white">
                 <UploadCloud className="h-3.5 w-3.5" />
                 заменить
               </span>
@@ -121,12 +121,12 @@ export function ImageUpload({
             {loading ? (
               <Loader2 className="mx-auto h-5 w-5 animate-spin text-cyan" />
             ) : (
-              <ImagePlus className="mx-auto h-5 w-5 text-slate-600 transition group-hover:text-cyan" />
+              <ImagePlus className="mx-auto h-5 w-5 text-slate-400 transition group-hover:text-cyan" />
             )}
-            <div className="mt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-500">
+            <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               {loading ? 'загрузка…' : 'нажмите или перетащите'}
             </div>
-            <div className="mt-1 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-700">
+            <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
               png · jpg · webp · до 6 мб
             </div>
           </div>
@@ -138,7 +138,7 @@ export function ImageUpload({
         )}
       </div>
       {hint && (
-        <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+        <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
           {hint}
         </p>
       )}

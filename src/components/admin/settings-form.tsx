@@ -180,15 +180,15 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </div>
 
       <div className="xl:sticky xl:top-8 xl:self-start">
-        <div className="mb-2 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.22em] text-slate-600">
+        <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
           <span>live preview</span>
-          <span className="text-cyan/50">display header</span>
+          <span className="text-cyan/75">display header</span>
         </div>
         <div className="relative overflow-hidden border border-white/10 bg-[#060a14] p-5">
           <div className="absolute inset-0 bg-grid opacity-40 [background-size:32px_32px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_0%,black,transparent)]" />
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/60 to-transparent" />
           <div className="relative">
-            <div className="font-mono text-[8px] uppercase tracking-[0.24em] text-cyan/60">
+            <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-cyan/80">
               live standings // season 04
             </div>
             <h3 className="mt-2 font-display text-2xl font-black uppercase leading-[0.95] tracking-[-0.02em]">
@@ -200,25 +200,25 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
               {value.eventTagline || 'Слоган события'}
             </p>
             <div className="mt-4 flex flex-col gap-1.5">
-              <span className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-                <CalendarDays className="h-3 w-3 text-cyan/60" />
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                <CalendarDays className="h-3 w-3 text-cyan/80" />
                 {value.eventDates || 'даты'}
               </span>
-              <span className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-                <MapPin className="h-3 w-3 text-cyan/60" />
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                <MapPin className="h-3 w-3 text-cyan/80" />
                 {value.venue || 'площадка'}
               </span>
-              <span className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-cyan/70">
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan/90">
                 <Trophy className="h-3 w-3" />
                 {value.prizePool || 'призовой фонд'}
               </span>
             </div>
-            <div className="mt-4 border-t border-white/[0.06] pt-3 font-mono text-[8px] uppercase leading-relaxed tracking-[0.12em] text-slate-600">
+            <div className="mt-4 border-t border-white/[0.06] pt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate-400">
               {value.tickerText || 'Текст live-ленты'}
             </div>
           </div>
         </div>
-        <p className="mt-3 text-center font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
+        <p className="mt-3 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
           изменения отправляются на публичные экраны
         </p>
       </div>

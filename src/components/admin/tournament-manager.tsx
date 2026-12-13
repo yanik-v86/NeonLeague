@@ -127,17 +127,17 @@ function MatchEditor({
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.05] pb-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
             {stage} · M{String(match.slot + 1).padStart(2, '0')}
           </span>
           {match.isBye && (
-            <span className="border border-white/10 bg-white/[0.02] px-1 py-0.5 font-mono text-[7px] uppercase tracking-[0.16em] text-slate-500">
+            <span className="border border-white/10 bg-white/[0.02] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               bye
             </span>
           )}
         </div>
         <select
-          className="h-6 border border-white/10 bg-[#080d19] px-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-300 outline-none focus:border-cyan/50"
+          className="h-6 border border-white/10 bg-[#080d19] px-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 outline-none focus:border-cyan/50"
           value={status}
           onChange={(event) => setStatus(event.target.value as MatchView['status'])}
         >
@@ -159,7 +159,7 @@ function MatchEditor({
             <div key={side} className="flex items-center gap-2">
               {match.round === 1 ? (
                 <select
-                  className="h-8 min-w-0 flex-1 border border-white/10 bg-[#080d19] px-2 font-mono text-[9px] uppercase tracking-[0.08em] text-slate-300 outline-none focus:border-cyan/50"
+                  className="h-8 min-w-0 flex-1 border border-white/10 bg-[#080d19] px-2 font-mono text-[11px] uppercase tracking-[0.08em] text-slate-300 outline-none focus:border-cyan/50"
                   value={selectedId}
                   onChange={(event) => setSelected(event.target.value)}
                 >
@@ -189,7 +189,7 @@ function MatchEditor({
                       />
                       <span
                         className={cn(
-                          'truncate font-display text-[9px] font-bold uppercase tracking-[0.06em]',
+                          'truncate font-display text-[11px] font-bold uppercase tracking-[0.06em]',
                           isWinner ? 'text-white' : 'text-slate-400'
                         )}
                       >
@@ -197,7 +197,7 @@ function MatchEditor({
                       </span>
                     </>
                   ) : (
-                    <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                       ожидание победителя
                     </span>
                   )}
@@ -221,11 +221,11 @@ function MatchEditor({
 
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         <div>
-          <label className="mb-1 block font-mono text-[7px] uppercase tracking-[0.16em] text-slate-600">
+          <label className="mb-1 block font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
             формат
           </label>
           <select
-            className="h-7 w-full border border-white/10 bg-[#080d19] px-1.5 font-mono text-[8px] text-slate-300 outline-none focus:border-cyan/50"
+            className="h-7 w-full border border-white/10 bg-[#080d19] px-1.5 font-mono text-[11px] text-slate-300 outline-none focus:border-cyan/50"
             value={bestOf}
             onChange={(event) => setBestOf(event.target.value)}
           >
@@ -236,12 +236,12 @@ function MatchEditor({
           </select>
         </div>
         <div>
-          <label className="mb-1 block font-mono text-[7px] uppercase tracking-[0.16em] text-slate-600">
+          <label className="mb-1 block font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
             время
           </label>
           <input
             type="datetime-local"
-            className="h-7 w-full border border-white/10 bg-[#080d19] px-1.5 font-mono text-[8px] text-slate-300 outline-none focus:border-cyan/50 [color-scheme:dark]"
+            className="h-7 w-full border border-white/10 bg-[#080d19] px-1.5 font-mono text-[11px] text-slate-300 outline-none focus:border-cyan/50 [color-scheme:dark]"
             value={scheduledAt}
             onChange={(event) => setScheduledAt(event.target.value)}
           />
@@ -249,25 +249,25 @@ function MatchEditor({
       </div>
 
       {winnerInfo && status === 'FINISHED' && (
-        <div className="mt-2 truncate font-mono text-[8px] uppercase tracking-[0.12em] text-lime/70">
+        <div className="mt-2 truncate font-mono text-[11px] uppercase tracking-[0.12em] text-lime/90">
           winner → {winnerInfo}
         </div>
       )}
       {error && (
-        <div className="mt-2 flex items-start gap-1.5 border border-rose-500/30 bg-rose-500/[0.06] px-2 py-1.5 text-[10px] text-rose-300">
+        <div className="mt-2 flex items-start gap-1.5 border border-rose-500/30 bg-rose-500/[0.06] px-2 py-1.5 text-[11px] text-rose-300">
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
           {error}
         </div>
       )}
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-700">
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
           {match.scheduledAt ? fmtDate(match.scheduledAt, true) : 'нет даты'}
         </span>
         <button
           type="submit"
           className={cn(
-            'inline-flex h-7 items-center gap-1.5 border px-2.5 font-mono text-[8px] font-bold uppercase tracking-[0.14em] transition disabled:opacity-50',
+            'inline-flex h-7 items-center gap-1.5 border px-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition disabled:opacity-50',
             saved
               ? 'border-lime/40 bg-lime/[0.08] text-lime'
               : 'border-cyan/30 bg-cyan/[0.05] text-cyan hover:bg-cyan/10'
@@ -507,7 +507,7 @@ export function TournamentManager({
                 value={winPoints}
                 onChange={(event) => setWinPoints(event.target.value)}
               />
-              <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+              <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                 автоматически начисляются команде-победителю
               </p>
             </div>
@@ -548,7 +548,7 @@ export function TournamentManager({
                 {hasMatches ? 'Пересоздать' : 'Сформировать сетку'}
               </button>
             </div>
-            <p className="font-mono text-[8px] uppercase leading-relaxed tracking-[0.14em] text-slate-600">
+            <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-slate-400">
               {teams.length} команд · сетка {bracketSize} · победа +{winPoints} б.
             </p>
           </form>
@@ -570,7 +570,7 @@ export function TournamentManager({
                 key={stat.label}
                 className="border border-white/[0.07] bg-[#070c17]/80 px-3 py-3"
               >
-                <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+                <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                   {stat.label}
                 </div>
                 <div
@@ -585,7 +585,7 @@ export function TournamentManager({
 
           <AdminCard title="Прогресс плей-офф">
             <div className="p-4">
-              <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                 <span>{tournament?.name || 'Турнир'}</span>
                 <span>{progress}%</span>
               </div>
@@ -604,10 +604,10 @@ export function TournamentManager({
                       key={round.round}
                       className="border border-white/[0.06] bg-white/[0.015] px-2.5 py-2"
                     >
-                      <div className="font-mono text-[7px] uppercase tracking-[0.16em] text-cyan/50">
+                      <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/75">
                         {round.shortLabel}
                       </div>
-                      <div className="mt-1 font-display text-[9px] font-bold uppercase tracking-[0.06em] text-slate-400">
+                      <div className="mt-1 font-display text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
                         {done}/{roundMatches.length}
                       </div>
                     </div>
@@ -618,30 +618,30 @@ export function TournamentManager({
           </AdminCard>
 
           <AdminCard title="Как работает сетка">
-            <div className="grid gap-3 p-4 text-sm text-slate-500 sm:grid-cols-2">
+            <div className="grid gap-3 p-4 text-sm text-slate-400 sm:grid-cols-2">
               <div className="flex gap-2">
-                <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-cyan/60" />
+                <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-cyan/80" />
                 <p>
                   Победитель матча автоматически занимает слот в следующем раунде.
                   Изменение счёта пересобирает всю ветку до финала.
                 </p>
               </div>
               <div className="flex gap-2">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-magenta/60" />
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-magenta/80" />
                 <p>
                   За завершённый матч команда получает +{tournament?.winPoints ?? 0} баллов.
                   Баллы удаляются при отмене результата.
                 </p>
               </div>
               <div className="flex gap-2">
-                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-lime/60" />
+                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-lime/80" />
                 <p>
                   При нехватке команд создаются BYE-слоты: сильная команда проходит дальше
                   автоматически.
                 </p>
               </div>
               <div className="flex gap-2">
-                <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-amber-300/60" />
+                <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-amber-300/80" />
                 <p>
                   Финал можно завершить только при обоих участниках. Победитель финала
                   становится чемпионом.
@@ -677,11 +677,11 @@ export function TournamentManager({
       ) : (
         <AdminCard>
           <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <GitBranch className="h-9 w-9 text-cyan/40" />
+            <GitBranch className="h-9 w-9 text-cyan/70" />
             <p className="font-display text-sm uppercase tracking-[0.14em] text-slate-300">
               Сетка не сформирована
             </p>
-            <p className="max-w-md text-sm text-slate-500">
+            <p className="max-w-md text-sm text-slate-400">
               Проверьте размер сетки и количество команд, затем нажмите
               «Сформировать сетку». Команды распределятся по посеву.
             </p>
@@ -710,10 +710,10 @@ export function TournamentManager({
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400/70" />
             <div>
-              <div className="font-display text-[10px] font-bold uppercase tracking-[0.1em] text-rose-300/90">
+              <div className="font-display text-[11px] font-bold uppercase tracking-[0.1em] text-rose-300/90">
                 Опасная зона
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-400">
                 Сброс удалит все матчи и автоматические турнирные баллы. Команды и ручные
                 начисления останутся.
               </p>

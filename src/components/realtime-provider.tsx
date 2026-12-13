@@ -82,7 +82,7 @@ export function LiveBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em]',
+        'inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.22em]',
         online ? 'text-cyan' : status === 'connecting' ? 'text-amber-300' : 'text-rose-300',
         className
       )}

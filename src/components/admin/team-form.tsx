@@ -246,7 +246,7 @@ export function TeamForm({
                 maxLength={1600}
                 rows={5}
               />
-              <div className="mt-1 text-right font-mono text-[8px] text-slate-600">
+              <div className="mt-1 text-right font-mono text-[11px] text-slate-400">
                 {value.description.length}/1600
               </div>
             </div>
@@ -307,9 +307,9 @@ export function TeamForm({
       </div>
 
       <div className="xl:sticky xl:top-8 xl:self-start">
-        <div className="mb-2 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.22em] text-slate-600">
+        <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
           <span>live preview</span>
-          <span className="text-cyan/50">team card</span>
+          <span className="text-cyan/75">team card</span>
         </div>
         <div
           className="relative overflow-hidden border border-white/10 bg-[#070c17]"
@@ -350,7 +350,7 @@ export function TeamForm({
                 className="h-16 w-16 rounded-md bg-[#070c17]"
               />
               <span
-                className="border px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.14em]"
+                className="border px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em]"
                 style={{
                   color: value.accentColor,
                   borderColor: hexToRgba(value.accentColor, 0.35),
@@ -366,10 +366,10 @@ export function TeamForm({
             <p className="mt-1 text-sm italic text-slate-400">
               «{value.motto || 'Девиз команды'}»
             </p>
-            <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-500">
+            <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-400">
               {value.description || 'Описание команды появится здесь.'}
             </p>
-            <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+            <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 <Users className="h-3 w-3" />
                 {value.captain || 'капитан не указан'}
@@ -378,7 +378,7 @@ export function TeamForm({
             </div>
           </div>
         </div>
-        <p className={cn('mt-3 text-center font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700')}>
+        <p className={cn('mt-3 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400')}>
           обновляется вместе с полями формы
         </p>
       </div>

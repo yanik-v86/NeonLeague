@@ -14,14 +14,14 @@ export function AdminPageHeader({
   return (
     <div className="mb-6 flex flex-col gap-4 border-b border-white/[0.06] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <div className="font-mono text-[9px] uppercase tracking-[0.26em] text-cyan/60">
+        <div className="font-mono text-[11px] uppercase tracking-[0.26em] text-cyan/80">
           {eyebrow}
         </div>
         <h1 className="mt-1.5 font-display text-2xl font-bold uppercase tracking-[0.06em] text-white sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{description}</p>
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-400">{description}</p>
         )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -53,12 +53,12 @@ export function AdminCard({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
           <div>
             {title && (
-              <h2 className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-slate-200">
+              <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.16em] text-slate-200">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{description}</p>
             )}
           </div>
           {action}

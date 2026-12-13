@@ -25,7 +25,7 @@ const fetcher = (url: string) => fetch(url).then((response) => response.json())
 function StatusPill({ status }: { status: MatchView['status'] }) {
   if (status === 'LIVE') {
     return (
-      <span className="inline-flex items-center gap-1.5 border border-cyan/35 bg-cyan/10 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-cyan">
+      <span className="inline-flex items-center gap-1.5 border border-cyan/35 bg-cyan/10 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-cyan">
         <span className="h-1 w-1 animate-pulse-dot rounded-full bg-cyan" />
         live
       </span>
@@ -33,13 +33,13 @@ function StatusPill({ status }: { status: MatchView['status'] }) {
   }
   if (status === 'FINISHED') {
     return (
-      <span className="inline-flex items-center border border-lime/25 bg-lime/[0.07] px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-lime">
+      <span className="inline-flex items-center border border-lime/25 bg-lime/[0.07] px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-lime">
         done
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center border border-white/10 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.2em] text-slate-500">
+    <span className="inline-flex items-center border border-white/10 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
       soon
     </span>
   )
@@ -62,10 +62,10 @@ function MatchTeamRow({
     return (
       <div className="flex items-center gap-2 border border-dashed border-white/[0.06] bg-white/[0.01] px-2 py-1.5">
         <span className="h-6 w-6 border border-dashed border-white/10" />
-        <span className="flex-1 truncate font-mono text-[9px] uppercase tracking-[0.18em] text-slate-700">
+        <span className="flex-1 truncate font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
           {placeholder}
         </span>
-        <span className="font-mono text-xs tabular-nums text-slate-800">—</span>
+        <span className="font-mono text-xs tabular-nums text-slate-400">—</span>
       </div>
     )
   }
@@ -76,7 +76,7 @@ function MatchTeamRow({
         'flex items-center gap-2 border px-2 py-1.5 transition-colors',
         winner
           ? 'border-white/10 bg-white/[0.05]'
-          : 'border-transparent bg-white/[0.015] opacity-75'
+          : 'border-transparent bg-white/[0.015] opacity-90'
       )}
       style={
         winner
@@ -93,7 +93,7 @@ function MatchTeamRow({
       />
       <span
         className={cn(
-          'min-w-0 flex-1 truncate font-display text-[9px] font-bold uppercase tracking-[0.06em]',
+          'min-w-0 flex-1 truncate font-display text-[11px] font-bold uppercase tracking-[0.06em]',
           winner ? 'text-white' : 'text-slate-400'
         )}
       >
@@ -102,7 +102,7 @@ function MatchTeamRow({
       <span
         className={cn(
           'min-w-[18px] text-right font-mono text-sm font-bold tabular-nums',
-          winner ? 'text-white' : live ? 'text-cyan/80' : 'text-slate-500'
+          winner ? 'text-white' : live ? 'text-cyan/80' : 'text-slate-400'
         )}
       >
         {score ?? '—'}
@@ -139,13 +139,13 @@ function MatchCard({
         <span className="pointer-events-none absolute left-full top-1/2 hidden h-px w-3 bg-gradient-to-r from-cyan/40 to-transparent sm:block" />
       )}
       <div className="flex items-center justify-between gap-2 px-0.5 pb-1.5">
-        <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
           match {String(match.slot + 1).padStart(2, '0')}
           {match.isBye ? ' · bye' : ''}
         </span>
         <div className="flex items-center gap-1.5">
           {isFinal && (
-            <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-magenta/80">
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-magenta/80">
               bo{match.bestOf}
             </span>
           )}
@@ -169,11 +169,11 @@ function MatchCard({
         />
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
-        <span className="truncate font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+        <span className="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
           {match.scheduledAt ? `${fmtDate(match.scheduledAt, true)} MSK` : 'время уточняется'}
         </span>
         {!isFinal && (
-          <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
             bo{match.bestOf}
           </span>
         )}
@@ -197,14 +197,14 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
           <GitBranch className="h-4 w-4 text-cyan" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-slate-300">
             bracket matrix
           </span>
-          <span className="hidden font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600 sm:inline">
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400 sm:inline">
             single elimination
           </span>
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
+        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
           scroll horizontally →
         </span>
       </div>
@@ -227,22 +227,22 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
                   <div>
                     <div
                       className={cn(
-                        'font-mono text-[8px] uppercase tracking-[0.22em]',
-                        isFinal ? 'text-magenta/60' : 'text-cyan/50'
+                        'font-mono text-[11px] uppercase tracking-[0.22em]',
+                        isFinal ? 'text-magenta/80' : 'text-cyan/75'
                       )}
                     >
                       round {String(round.round).padStart(2, '0')}
                     </div>
                     <div
                       className={cn(
-                        'mt-0.5 font-display text-[10px] font-bold uppercase tracking-[0.12em]',
+                        'mt-0.5 font-display text-[11px] font-bold uppercase tracking-[0.12em]',
                         isFinal ? 'text-magenta-300' : 'text-slate-300'
                       )}
                     >
                       {round.label}
                     </div>
                   </div>
-                  <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                     {round.matches.length} {round.matches.length === 1 ? 'match' : 'matches'}
                   </span>
                 </div>
@@ -297,20 +297,20 @@ function ChampionBanner({ tournament }: { tournament: TournamentData }) {
             />
           </div>
           <div>
-            <div className="inline-flex items-center gap-2 border border-amber-300/30 bg-amber-300/[0.07] px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-amber-200">
+            <div className="inline-flex items-center gap-2 border border-amber-300/30 bg-amber-300/[0.07] px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200">
               <Crown className="h-3 w-3" />
               champion
             </div>
             <h3 className="mt-2 font-display text-2xl font-black uppercase tracking-[0.06em] text-white sm:text-3xl">
               {champion.name}
             </h3>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
               Победитель турнира · {tournament.name}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-          <Sparkles className="h-4 w-4 text-amber-300/70" />
+        <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+          <Sparkles className="h-4 w-4 text-amber-300/90" />
           {tournament.finishedAt ? `final ${fmtDate(tournament.finishedAt, true)} MSK` : 'grand final'}
         </div>
       </div>
@@ -332,23 +332,23 @@ function ResultsList({ tournament }: { tournament: TournamentData }) {
   return (
     <div className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-slate-300">
           результаты
         </span>
-        <Trophy className="h-4 w-4 text-cyan/60" />
+        <Trophy className="h-4 w-4 text-cyan/80" />
       </div>
       {finished.length ? (
         <div className="divide-y divide-white/[0.04]">
           {finished.map(({ match, round }) => (
             <div key={match.id} className="flex items-center gap-3 px-4 py-3">
-              <span className="w-10 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+              <span className="w-10 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                 {round.shortLabel}
               </span>
               <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
                 <span
                   className={cn(
-                    'truncate font-display text-[9px] uppercase tracking-[0.08em]',
-                    match.winnerId === match.teamA?.id ? 'text-white' : 'text-slate-500'
+                    'truncate font-display text-[11px] uppercase tracking-[0.08em]',
+                    match.winnerId === match.teamA?.id ? 'text-white' : 'text-slate-400'
                   )}
                 >
                   {match.teamA?.name || '—'}
@@ -357,15 +357,15 @@ function ResultsList({ tournament }: { tournament: TournamentData }) {
                   {match.scoreA ?? 0}
                 </span>
               </div>
-              <span className="font-mono text-[9px] text-slate-700">:</span>
+              <span className="font-mono text-[11px] text-slate-400">:</span>
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="font-mono text-sm font-bold tabular-nums text-cyan">
                   {match.scoreB ?? 0}
                 </span>
                 <span
                   className={cn(
-                    'truncate font-display text-[9px] uppercase tracking-[0.08em]',
-                    match.winnerId === match.teamB?.id ? 'text-white' : 'text-slate-500'
+                    'truncate font-display text-[11px] uppercase tracking-[0.08em]',
+                    match.winnerId === match.teamB?.id ? 'text-white' : 'text-slate-400'
                   )}
                 >
                   {match.teamB?.name || '—'}
@@ -375,7 +375,7 @@ function ResultsList({ tournament }: { tournament: TournamentData }) {
           ))}
         </div>
       ) : (
-        <div className="px-4 py-8 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
+        <div className="px-4 py-8 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
           Матчи ещё не завершены
         </div>
       )}
@@ -403,7 +403,7 @@ function IntelPanel({
   return (
     <div className="panel relative overflow-hidden p-5 sm:p-6">
       <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-cyan/[0.06] blur-3xl" />
-      <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+      <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-slate-300">
         <Swords className="h-4 w-4 text-cyan" />
         tournament intel
       </div>
@@ -416,12 +416,12 @@ function IntelPanel({
         <Info label="Финал" value={tournament.finishedAt ? 'завершён' : 'впереди'} />
       </div>
       <div className="mt-5 border-t border-white/[0.06] pt-4">
-        <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-          <CalendarDays className="h-3.5 w-3.5 text-cyan/60" />
+        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+          <CalendarDays className="h-3.5 w-3.5 text-cyan/80" />
           {settings.eventDates}
         </div>
-        <div className="mt-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-          <MapPin className="h-3.5 w-3.5 text-cyan/60" />
+        <div className="mt-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+          <MapPin className="h-3.5 w-3.5 text-cyan/80" />
           {settings.venue}
         </div>
       </div>
@@ -440,7 +440,7 @@ function Info({
 }) {
   return (
     <div>
-      <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+      <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
         {label}
       </div>
       <div
@@ -496,17 +496,17 @@ export function TournamentScreen({
               {tournament?.subtitle || 'Плей-офф · путь команд до гранд-финала'}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                <GitBranch className="h-3.5 w-3.5 text-cyan/70" />
+              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                <GitBranch className="h-3.5 w-3.5 text-cyan/90" />
                 {tournament ? `${tournament.bracketSize} teams · single elimination` : 'сетка не сформирована'}
               </span>
-              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                <Zap className="h-3.5 w-3.5 text-lime/70" />+{tournament?.winPoints ?? 0} pts / win
+              <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                <Zap className="h-3.5 w-3.5 text-lime/90" />+{tournament?.winPoints ?? 0} pts / win
               </span>
               {tournament && (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em]',
+                    'inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em]',
                     tournament.status === 'LIVE'
                       ? 'border-cyan/30 bg-cyan/[0.06] text-cyan'
                       : tournament.status === 'FINISHED'
@@ -527,7 +527,7 @@ export function TournamentScreen({
 
           <div className="grid w-full grid-cols-2 gap-2.5 sm:max-w-md">
             <div className="border border-white/[0.08] bg-panel/50 px-4 py-3">
-              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
                 champion
               </div>
               <div className="mt-1 truncate font-display text-sm font-bold uppercase tracking-[0.08em] text-slate-200">
@@ -535,7 +535,7 @@ export function TournamentScreen({
               </div>
             </div>
             <div className="border border-white/[0.08] bg-panel/50 px-4 py-3">
-              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
                 status
               </div>
               <div className="mt-1 font-display text-sm font-bold uppercase tracking-[0.08em] text-cyan">
@@ -566,12 +566,12 @@ export function TournamentScreen({
         </>
       ) : (
         <div className="panel flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-          <GitBranch className="h-10 w-10 text-cyan/40" />
+          <GitBranch className="h-10 w-10 text-cyan/70" />
           <div>
             <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-slate-200">
               Сетка ещё не сформирована
             </p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
               Добавьте команды и сформируйте турнирную сетку в панели администратора.
               После этого матчи и движение команд до финала появятся здесь автоматически.
             </p>

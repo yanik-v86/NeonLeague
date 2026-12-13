@@ -50,7 +50,7 @@ export function LoginForm() {
           <div className="font-display text-lg font-bold uppercase tracking-[0.2em] text-white">
             Neon League
           </div>
-          <div className="font-mono text-[9px] uppercase tracking-[0.28em] text-cyan/60">
+          <div className="font-mono text-[11px] uppercase tracking-[0.28em] text-cyan/80">
             admin access terminal
           </div>
         </div>
@@ -64,14 +64,14 @@ export function LoginForm() {
         <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-cyan/[0.08] blur-3xl" />
 
         <div className="relative">
-          <div className="mb-1 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.24em] text-cyan/70">
+          <div className="mb-1 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.24em] text-cyan/90">
             <ShieldCheck className="h-3.5 w-3.5" />
             secure entry
           </div>
           <h1 className="font-display text-xl font-bold uppercase tracking-[0.06em] text-white">
             Авторизация
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-400">
             Доступ к управлению командами, баллами и турнирной сеткой.
           </p>
 
@@ -94,7 +94,7 @@ export function LoginForm() {
                 Пароль
               </label>
               <div className="relative">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   id="password"
                   type="password"
@@ -125,14 +125,14 @@ export function LoginForm() {
             {loading ? 'Проверка…' : 'Войти в панель'}
           </button>
 
-          <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-4 font-mono text-[9px] uppercase tracking-[0.16em]">
-            <span className="inline-flex items-center gap-1.5 text-slate-600">
+          <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-4 font-mono text-[11px] uppercase tracking-[0.16em]">
+            <span className="inline-flex items-center gap-1.5 text-slate-400">
               <span className="h-1 w-1 animate-pulse-dot rounded-full bg-cyan" />
               system online
             </span>
             <Link
               href="/"
-              className="inline-flex items-center gap-1 text-slate-500 transition hover:text-cyan"
+              className="inline-flex items-center gap-1 text-slate-400 transition hover:text-cyan"
             >
               <ArrowLeft className="h-3 w-3" />
               на лидерборд
@@ -141,7 +141,7 @@ export function LoginForm() {
         </div>
       </form>
 
-      <p className="mt-4 text-center font-mono text-[8px] uppercase tracking-[0.22em] text-slate-700">
+      <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
         neon league · административный контур
       </p>
     </div>

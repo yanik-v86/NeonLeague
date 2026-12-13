@@ -133,7 +133,7 @@ export function PlayerForm({
             <div className="flex items-center gap-3">
               <Sparkles className="h-4 w-4 text-cyan" />
               <div>
-                <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-500">
+                <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                   индивидуальные баллы
                 </div>
                 <div className="font-display text-lg font-black tabular-nums text-cyan">
@@ -237,10 +237,10 @@ export function PlayerForm({
                   className="h-4 w-4 accent-cyan"
                 />
                 <span>
-                  <span className="block font-display text-[10px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                  <span className="block font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-200">
                     Активный игрок
                   </span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-slate-400">
                     Неактивные игроки скрываются из публичного индивидуального зачёта.
                   </span>
                 </span>
@@ -289,9 +289,9 @@ export function PlayerForm({
       </div>
 
       <div className="xl:sticky xl:top-8 xl:self-start">
-        <div className="mb-2 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.22em] text-slate-600">
+        <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
           <span>live preview</span>
-          <span className="text-cyan/50">player card</span>
+          <span className="text-cyan/75">player card</span>
         </div>
         <div
           className="relative overflow-hidden border border-white/10 bg-[#070c17] p-5"
@@ -311,7 +311,7 @@ export function PlayerForm({
             <h3 className="mt-3 font-display text-lg font-black uppercase tracking-[0.08em] text-white">
               {value.nickname || 'НИКНЕЙМ'}
             </h3>
-            <p className="mt-0.5 text-sm text-slate-500">
+            <p className="mt-0.5 text-sm text-slate-400">
               {value.fullName || 'Имя и фамилия'}
             </p>
             <div className="mt-3 inline-flex items-center gap-2 border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5">
@@ -324,17 +324,17 @@ export function PlayerForm({
                     accentColor={selectedTeam.accentColor}
                     className="h-5 w-5 rounded-[2px]"
                   />
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-300">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300">
                     {selectedTeam.tag}
                   </span>
                 </>
               ) : (
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-600">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                   free agent
                 </span>
               )}
             </div>
-            <div className="mt-3 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
+            <div className="mt-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               <span>{value.role || 'роль'}</span>
               {value.country && (
                 <>
@@ -344,18 +344,18 @@ export function PlayerForm({
               )}
             </div>
             {!value.isActive && (
-              <span className="mt-3 border border-rose-400/25 bg-rose-400/[0.06] px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-rose-300">
+              <span className="mt-3 border border-rose-400/25 bg-rose-400/[0.06] px-2 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-rose-300">
                 скрыт из зачёта
               </span>
             )}
           </div>
-          <div className="mt-4 border-t border-white/[0.06] pt-3 text-center font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
+          <div className="mt-4 border-t border-white/[0.06] pt-3 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
             карточка индивидуального зачёта
           </div>
         </div>
         <p
           className={cn(
-            'mt-3 text-center font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700'
+            'mt-3 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400'
           )}
         >
           баллы начисляются на странице «Баллы и зачёт»

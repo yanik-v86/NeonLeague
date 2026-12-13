@@ -64,7 +64,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
     <div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className="input py-2 pl-9 text-xs"
             placeholder="Поиск по названию, тегу, городу…"
@@ -73,7 +73,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
+          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
             {teams.length} / {data.teams.length} команд
           </span>
           <Link href="/admin/teams/new" className="btn-solid">
@@ -110,7 +110,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
                     key={team.id}
                     className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]"
                   >
-                    <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-slate-500">
+                    <td className="px-4 py-3 font-mono text-[12px] tabular-nums text-slate-400">
                       {String(team.rank).padStart(2, '0')}
                     </td>
                     <td className="px-4 py-3">
@@ -123,25 +123,25 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
                           className="h-9 w-9 rounded-sm"
                         />
                         <div className="min-w-0">
-                          <div className="truncate font-display text-[10px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                          <div className="truncate font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-200">
                             {team.name}
                           </div>
-                          <div className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+                          <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                             {team.tag}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-slate-400">
                       {team.city || '—'}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-slate-400">
+                    <td className="px-4 py-3 font-mono text-[12px] tabular-nums text-slate-400">
                       {team.playerCount}
                     </td>
                     <td className="px-4 py-3 font-display text-sm font-black tabular-nums text-white">
                       {fmtNumber(team.total)}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[10px] tabular-nums text-cyan/70">
+                    <td className="px-4 py-3 font-mono text-[11px] tabular-nums text-cyan/90">
                       {team.gain > 0 ? `+${team.gain}` : team.gain}
                     </td>
                     <td className="px-4 py-3">
@@ -149,14 +149,14 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
                         <Link
                           href={`/teams#${team.id}`}
                           target="_blank"
-                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-500 transition hover:border-cyan/40 hover:text-cyan"
+                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
                           title="Открыть публичный профиль"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
                         <Link
                           href={`/admin/teams/${team.id}`}
-                          className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
+                          className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
                         >
                           <Pencil className="h-3 w-3" />
                           изменить
@@ -165,7 +165,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
                           type="button"
                           onClick={() => remove(team.id, team.name)}
                           disabled={deletingId === team.id}
-                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-500 transition hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40"
+                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40"
                           title="Удалить команду"
                         >
                           {deletingId === team.id ? (
@@ -183,11 +183,11 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <Users className="h-8 w-8 text-cyan/40" />
+            <Users className="h-8 w-8 text-cyan/70" />
             <p className="font-display text-sm uppercase tracking-[0.14em] text-slate-300">
               {query ? 'Команды не найдены' : 'Команд пока нет'}
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-400">
               {query
                 ? 'Измените поисковый запрос.'
                 : 'Создайте первую команду и добавьте игроков.'}

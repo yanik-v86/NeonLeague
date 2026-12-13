@@ -177,10 +177,10 @@ export function PointsManager({
                     type="button"
                     onClick={() => setTargetType(type)}
                     className={cn(
-                      'px-3 py-2 font-mono text-[9px] font-bold uppercase tracking-[0.16em] transition',
+                      'px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] transition',
                       targetType === type
                         ? 'bg-cyan/10 text-cyan'
-                        : 'text-slate-500 hover:text-slate-300'
+                        : 'text-slate-400 hover:text-slate-300'
                     )}
                   >
                     {type === 'team' ? (
@@ -252,7 +252,7 @@ export function PointsManager({
                   key={value}
                   type="button"
                   onClick={() => setAmount(String(value))}
-                  className="border border-white/10 bg-white/[0.02] px-2.5 py-1 font-mono text-[9px] text-slate-400 transition hover:border-cyan/30 hover:text-cyan"
+                  className="border border-white/10 bg-white/[0.02] px-2.5 py-1 font-mono text-[11px] text-slate-400 transition hover:border-cyan/30 hover:text-cyan"
                 >
                   +{value}
                 </button>
@@ -260,7 +260,7 @@ export function PointsManager({
               <button
                 type="button"
                 onClick={() => setAmount('-5')}
-                className="border border-white/10 bg-white/[0.02] px-2.5 py-1 font-mono text-[9px] text-slate-400 transition hover:border-rose-400/30 hover:text-rose-300"
+                className="border border-white/10 bg-white/[0.02] px-2.5 py-1 font-mono text-[11px] text-slate-400 transition hover:border-rose-400/30 hover:text-rose-300"
               >
                 −5
               </button>
@@ -279,18 +279,18 @@ export function PointsManager({
 
             <div className="flex items-center justify-between border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
               <div>
-                <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+                <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                   итог после начисления
                 </div>
                 <div className="mt-0.5 font-display text-lg font-black tabular-nums text-slate-200">
                   {fmtNumber(currentTotal)}
-                  <span className="mx-1.5 text-slate-700">→</span>
+                  <span className="mx-1.5 text-slate-400">→</span>
                   <span className={delta >= 0 ? 'text-cyan' : 'text-rose-300'}>
                     {fmtNumber(projected)}
                   </span>
                 </div>
               </div>
-              <Zap className="h-4 w-4 text-cyan/60" />
+              <Zap className="h-4 w-4 text-cyan/80" />
             </div>
 
             {message && (
@@ -319,7 +319,7 @@ export function PointsManager({
               {saving ? 'Начисление…' : 'Начислить баллы'}
             </button>
             {!options.length && (
-              <p className="text-center text-xs text-slate-500">
+              <p className="text-center text-xs text-slate-400">
                 Сначала добавьте команды или игроков.
               </p>
             )}
@@ -337,10 +337,10 @@ export function PointsManager({
                   type="button"
                   onClick={() => setStandingsTab(tab)}
                   className={cn(
-                    'px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.14em] transition',
+                    'px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition',
                     standingsTab === tab
                       ? 'bg-cyan/10 text-cyan'
-                      : 'text-slate-500 hover:text-slate-300'
+                      : 'text-slate-400 hover:text-slate-300'
                   )}
                 >
                   {tab === 'teams' ? 'команды' : 'игроки'}
@@ -362,7 +362,7 @@ export function PointsManager({
                   key={entry.id}
                   className="flex items-center gap-3 border-b border-white/[0.04] px-4 py-2.5 last:border-0 sm:px-5"
                 >
-                  <span className="w-6 font-mono text-[10px] tabular-nums text-slate-600">
+                  <span className="w-6 font-mono text-[11px] tabular-nums text-slate-400">
                     {String(entry.rank).padStart(2, '0')}
                   </span>
                   {isTeam ? (
@@ -383,10 +383,10 @@ export function PointsManager({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-display text-[10px] font-bold uppercase tracking-[0.07em] text-slate-200">
+                      <span className="truncate font-display text-[11px] font-bold uppercase tracking-[0.07em] text-slate-200">
                         {isTeam ? entry.name : entry.nickname}
                         {!isTeam && entry.team && (
-                          <span className="ml-2 font-mono text-[8px] text-slate-600">
+                          <span className="ml-2 font-mono text-[11px] text-slate-400">
                             {entry.team.tag}
                           </span>
                         )}
@@ -410,7 +410,7 @@ export function PointsManager({
               )
             })}
             {!standings.length && (
-              <div className="px-5 py-10 text-center text-sm text-slate-500">
+              <div className="px-5 py-10 text-center text-sm text-slate-400">
                 Данных пока нет.
               </div>
             )}
@@ -424,7 +424,7 @@ export function PointsManager({
         action={
           <Link
             href="/admin/tournament"
-            className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 hover:text-cyan"
+            className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90 hover:text-cyan"
           >
             турнир
             <ArrowUpRight className="h-3 w-3" />
@@ -453,16 +453,16 @@ export function PointsManager({
                       key={event.id}
                       className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]"
                     >
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[9px] tabular-nums text-slate-500">
+                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-400">
                         {fmtDate(event.createdAt, true)}
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-display text-[10px] font-bold uppercase tracking-[0.06em] text-slate-200">
+                          <span className="font-display text-[11px] font-bold uppercase tracking-[0.06em] text-slate-200">
                             {event.player?.nickname || event.team?.name || '—'}
                           </span>
                           {event.team && (
-                            <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                               {event.team.tag}
                             </span>
                           )}
@@ -470,7 +470,7 @@ export function PointsManager({
                       </td>
                       <td className="px-4 py-2.5">
                         <span
-                          className="inline-flex items-center border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.14em]"
+                          className="inline-flex items-center border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.14em]"
                           style={{
                             color: cat.color,
                             borderColor: hexToRgba(cat.color, 0.25),
@@ -482,19 +482,19 @@ export function PointsManager({
                       </td>
                       <td
                         className={cn(
-                          'px-4 py-2.5 font-mono text-[11px] font-bold tabular-nums',
+                          'px-4 py-2.5 font-mono text-[12px] font-bold tabular-nums',
                           negative ? 'text-rose-300' : 'text-cyan'
                         )}
                       >
                         {fmtSigned(event.amount)}
                       </td>
-                      <td className="max-w-[320px] truncate px-4 py-2.5 text-xs text-slate-500">
+                      <td className="max-w-[320px] truncate px-4 py-2.5 text-xs text-slate-400">
                         {event.reason || '—'}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         {event.matchId ? (
                           <span
-                            className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600"
+                            className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400"
                             title="Управляется результатом матча"
                           >
                             <CircleSlash className="h-3 w-3" />
@@ -505,7 +505,7 @@ export function PointsManager({
                             type="button"
                             onClick={() => removeEvent(event)}
                             disabled={deletingId === event.id}
-                            className="inline-flex h-7 items-center gap-1 border border-white/10 px-2 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500 transition hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40"
+                            className="inline-flex h-7 items-center gap-1 border border-white/10 px-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40"
                             title="Отменить начисление"
                           >
                             {deletingId === event.id ? (
@@ -525,8 +525,8 @@ export function PointsManager({
           </div>
         ) : (
           <div className="px-5 py-12 text-center">
-            <ArrowDownRight className="mx-auto h-6 w-6 text-slate-600" />
-            <p className="mt-2 text-sm text-slate-500">Начислений пока нет.</p>
+            <ArrowDownRight className="mx-auto h-6 w-6 text-slate-400" />
+            <p className="mt-2 text-sm text-slate-400">Начислений пока нет.</p>
           </div>
         )}
       </AdminCard>

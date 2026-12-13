@@ -109,7 +109,7 @@ export function QuickAward({
                 key={value}
                 type="button"
                 onClick={() => setAmount(String(value))}
-                className="flex-1 border border-white/10 bg-white/[0.02] font-mono text-[10px] text-slate-400 transition hover:border-cyan/30 hover:text-cyan"
+                className="flex-1 border border-white/10 bg-white/[0.02] font-mono text-[11px] text-slate-400 transition hover:border-cyan/30 hover:text-cyan"
               >
                 +{value}
               </button>
@@ -135,7 +135,7 @@ export function QuickAward({
         {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
         {loading ? 'Начисление…' : 'Начислить баллы'}
       </button>
-      <p className="text-center font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+      <p className="text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
         <Plus className="mr-1 inline h-2.5 w-2.5" />
         результат появится на экране мгновенно
       </p>

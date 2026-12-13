@@ -47,17 +47,17 @@ export function AdminNav({ eventName }: { eventName: string }) {
         <div className="flex h-[72px] items-center gap-3 border-b border-white/[0.06] px-5">
           <BrandMark className="h-9 w-9" />
           <div className="min-w-0">
-            <div className="truncate font-display text-[11px] font-bold uppercase tracking-[0.18em] text-white">
+            <div className="truncate font-display text-[12px] font-bold uppercase tracking-[0.18em] text-white">
               {eventName}
             </div>
-            <div className="font-mono text-[8px] uppercase tracking-[0.24em] text-cyan/60">
+            <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-cyan/80">
               control panel
             </div>
           </div>
         </div>
 
         <div className="px-3 py-4">
-          <div className="mb-2 px-2 font-mono text-[8px] uppercase tracking-[0.26em] text-slate-600">
+          <div className="mb-2 px-2 font-mono text-[11px] uppercase tracking-[0.26em] text-slate-400">
             navigation
           </div>
           <nav className="space-y-1">
@@ -71,10 +71,10 @@ export function AdminNav({ eventName }: { eventName: string }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'group relative flex items-center gap-3 border px-3 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] transition',
+                    'group relative flex items-center gap-3 border px-3 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition',
                     active
                       ? 'border-cyan/25 bg-cyan/[0.07] text-cyan'
-                      : 'border-transparent text-slate-500 hover:border-white/[0.06] hover:bg-white/[0.02] hover:text-slate-200'
+                      : 'border-transparent text-slate-400 hover:border-white/[0.06] hover:bg-white/[0.02] hover:text-slate-200'
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -92,7 +92,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
           <Link
             href="/"
             target="_blank"
-            className="flex items-center gap-2 border border-white/[0.06] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500 transition hover:border-cyan/25 hover:text-cyan"
+            className="flex items-center gap-2 border border-white/[0.06] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400 transition hover:border-cyan/25 hover:text-cyan"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             открыть лидерборд
@@ -101,14 +101,14 @@ export function AdminNav({ eventName }: { eventName: string }) {
             type="button"
             onClick={logout}
             disabled={loggingOut}
-            className="flex w-full items-center gap-2 border border-white/[0.06] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500 transition hover:border-rose-400/30 hover:text-rose-300 disabled:opacity-50"
+            className="flex w-full items-center gap-2 border border-white/[0.06] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400 transition hover:border-rose-400/30 hover:text-rose-300 disabled:opacity-50"
           >
             <LogOut className="h-3.5 w-3.5" />
             {loggingOut ? 'выход…' : 'выйти'}
           </button>
-          <div className="flex items-center justify-between px-1 pt-1 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
+          <div className="flex items-center justify-between px-1 pt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
             <span>realtime</span>
-            <span className="inline-flex items-center gap-1 text-cyan/50">
+            <span className="inline-flex items-center gap-1 text-cyan/75">
               <span className="h-1 w-1 rounded-full bg-cyan/70" />
               online
             </span>
@@ -120,7 +120,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/admin" className="flex items-center gap-2">
             <BrandMark className="h-7 w-7" />
-            <span className="font-display text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+            <span className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-white">
               {eventName}
             </span>
           </Link>
@@ -128,7 +128,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
             <Link
               href="/"
               target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400"
+              className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400"
             >
               <Users className="h-3 w-3" />
               site
@@ -136,7 +136,7 @@ export function AdminNav({ eventName }: { eventName: string }) {
             <button
               type="button"
               onClick={logout}
-              className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400"
+              className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400"
             >
               <LogOut className="h-3 w-3" />
             </button>
@@ -153,8 +153,8 @@ export function AdminNav({ eventName }: { eventName: string }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 font-mono text-[8px] font-bold uppercase tracking-[0.14em]',
-                  active ? 'bg-cyan/10 text-cyan' : 'text-slate-500'
+                  'inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em]',
+                  active ? 'bg-cyan/10 text-cyan' : 'text-slate-400'
                 )}
               >
                 <Icon className="h-3 w-3" />

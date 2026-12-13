@@ -69,12 +69,12 @@ function TeamCard({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-panel via-panel/30 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-px" style={{ backgroundColor: hexToRgba(accent, 0.7) }} />
-        <div className="absolute left-4 top-3 font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400/80">
+        <div className="absolute left-4 top-3 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
           unit {String(index + 1).padStart(2, '0')}
         </div>
         <div className="absolute right-3 top-3 flex items-center gap-1.5 border border-white/10 bg-void/60 px-2 py-1 backdrop-blur">
           <Trophy className="h-3 w-3" style={{ color: accent }} />
-          <span className="font-mono text-[10px] font-bold tabular-nums text-white">
+          <span className="font-mono text-[11px] font-bold tabular-nums text-white">
             #{team.rank}
           </span>
         </div>
@@ -90,7 +90,7 @@ function TeamCard({
             className="-mt-8 h-16 w-16 rounded-md bg-[#080d19]"
           />
           <div className="pb-1 text-right">
-            <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
               points
             </div>
             <div
@@ -108,7 +108,7 @@ function TeamCard({
               {team.name}
             </h3>
             <span
-              className="border px-1.5 py-0.5 font-mono text-[8px] font-bold"
+              className="border px-1.5 py-0.5 font-mono text-[11px] font-bold"
               style={{
                 color: accent,
                 borderColor: hexToRgba(accent, 0.3),
@@ -120,11 +120,11 @@ function TeamCard({
           </div>
           <p
             className="mt-1 font-sans text-sm italic leading-snug text-slate-400"
-            style={{ color: hexToRgba('#e2e8f0', 0.55) }}
+            style={{ color: hexToRgba('#e2e8f0', 0.8) }}
           >
             «{team.motto || 'Без девиза'}»
           </p>
-          <p className="mt-2 line-clamp-2 text-sm leading-snug text-slate-500">
+          <p className="mt-2 line-clamp-2 text-sm leading-snug text-slate-400">
             {team.description || 'Описание команды пока не добавлено.'}
           </p>
         </div>
@@ -142,11 +142,11 @@ function TeamCard({
                 />
               ))}
             </div>
-            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               {team.playerCount} players
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 transition group-hover:text-cyan">
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90 transition group-hover:text-cyan">
             profile
             <ArrowUpRight className="h-3 w-3" />
           </span>
@@ -230,7 +230,7 @@ function TeamModal({
             <div className="min-w-0 pb-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em]"
+                  className="border px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em]"
                   style={{
                     color: accent,
                     borderColor: hexToRgba(accent, 0.35),
@@ -240,7 +240,7 @@ function TeamModal({
                   {team.tag}
                 </span>
                 {team.city && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                     <MapPin className="h-3 w-3" />
                     {team.city}
                   </span>
@@ -272,12 +272,12 @@ function TeamModal({
 
           <div className="mt-6">
             <div className="mb-3 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-cyan/70" />
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300">
+              <Shield className="h-4 w-4 text-cyan/90" />
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-300">
                 roster
               </span>
               {team.captain && (
-                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                   captain {team.captain}
                 </span>
               )}
@@ -295,10 +295,10 @@ function TeamModal({
                     className="h-9 w-9"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                    <div className="truncate font-display text-[12px] font-bold uppercase tracking-[0.08em] text-slate-200">
                       {player.nickname}
                     </div>
-                    <div className="truncate font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                    <div className="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                       {[player.role, player.fullName].filter(Boolean).join(' · ')}
                     </div>
                   </div>
@@ -328,7 +328,7 @@ function ModalStat({
 }) {
   return (
     <div className="border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
-      <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
+      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
         {label}
         <span style={{ color: accent ? hexToRgba(accent, 0.7) : undefined }}>{icon}</span>
       </div>
@@ -394,7 +394,7 @@ export function TeamsGrid({ initialData }: { initialData: LeaderboardData }) {
         </div>
 
         <div className="relative w-full lg:w-80">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -415,11 +415,11 @@ export function TeamsGrid({ initialData }: { initialData: LeaderboardData }) {
         </div>
       ) : (
         <div className="panel flex flex-col items-center gap-3 px-6 py-16 text-center">
-          <Users className="h-8 w-8 text-cyan/40" />
+          <Users className="h-8 w-8 text-cyan/70" />
           <p className="font-display text-sm uppercase tracking-[0.16em] text-slate-300">
             {query ? 'Ничего не найдено' : 'Команды ещё не добавлены'}
           </p>
-          <p className="max-w-md text-sm text-slate-500">
+          <p className="max-w-md text-sm text-slate-400">
             {query
               ? 'Попробуйте изменить поисковый запрос.'
               : 'Создайте первую команду в панели администратора.'}

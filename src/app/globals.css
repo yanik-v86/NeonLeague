@@ -105,15 +105,15 @@
   }
 
   .eyebrow {
-    @apply font-mono text-[10px] uppercase tracking-[0.34em] text-cyan/80 sm:text-[11px];
+    @apply font-mono text-[11px] uppercase tracking-[0.28em] text-cyan/90 sm:text-xs;
   }
 
   .label {
-    @apply mb-2 block font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-slate-400;
+    @apply mb-2 block font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-slate-300;
   }
 
   .input {
-    @apply w-full rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
+    @apply w-full rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
   }
 
   .select {
@@ -121,31 +121,31 @@
   }
 
   .textarea {
-    @apply w-full min-h-[110px] resize-y rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
+    @apply w-full min-h-[110px] resize-y rounded-sm border border-white/10 bg-[#060a14] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan/60 focus:ring-2 focus:ring-cyan/10;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-[0.16em] transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-cyan/70 bg-cyan/15 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-cyan shadow-[0_0_20px_rgba(34,211,238,0.12)] transition-all duration-200 hover:bg-cyan/25 hover:shadow-neon disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-cyan/70 bg-cyan/15 px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-cyan shadow-[0_0_20px_rgba(34,211,238,0.12)] transition-all duration-200 hover:bg-cyan/25 hover:shadow-neon disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-solid {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-cyan bg-cyan px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#04121a] transition-all duration-200 hover:bg-cyan-300 hover:shadow-neon-strong disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-cyan bg-cyan px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-[#04121a] transition-all duration-200 hover:bg-cyan-300 hover:shadow-neon-strong disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.02] px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300 transition-all duration-200 hover:border-white/25 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/[0.02] px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-slate-300 transition-all duration-200 hover:border-white/25 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-rose-300 transition-all duration-200 hover:border-rose-400/60 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-rose-300 transition-all duration-200 hover:border-rose-400/60 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .table-head {
-    @apply font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500;
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400;
   }
 
   .status-dot {
