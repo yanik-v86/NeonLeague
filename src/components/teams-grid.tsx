@@ -54,7 +54,7 @@ function TeamCard({
           <img
             src={team.coverUrl as string}
             alt={`${team.name} cover`}
-            className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+            className="cover-art h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
             loading="lazy"
           />
         ) : (
@@ -203,7 +203,7 @@ function TeamModal({
             <img
               src={team.coverUrl as string}
               alt=""
-              className="h-full w-full object-cover opacity-85"
+              className="cover-art h-full w-full object-cover opacity-85"
             />
           ) : (
             <div

@@ -346,6 +346,16 @@
     display: none;
   }
 
+  /* Cover art is authored on a dark base: lighten it into a watermark on light surfaces */
+  [data-theme='light'] .cover-art {
+    opacity: 0.2;
+    filter: grayscale(0.3) saturate(0.65) brightness(1.6) contrast(0.85);
+  }
+
+  [data-theme='light'] .group:hover .cover-art {
+    opacity: 0.32;
+  }
+
   [data-theme='light'] [style^='color:'] {
     filter: brightness(0.72) saturate(1.08);
   }

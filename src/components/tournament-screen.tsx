@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import useSWR from 'swr'
 import {
@@ -8,6 +10,8 @@ import {
   Crown,
   GitBranch,
   MapPin,
+  Maximize2,
+  Minimize2,
   Radio,
   Sparkles,
   Swords,
@@ -197,9 +201,35 @@ function MatchCard({
 function Bracket({ tournament }: { tournament: TournamentData }) {
   const firstRoundMatches = tournament.rounds[0]?.matches.length ?? 4
   const bracketHeight = Math.max(540, firstRoundMatches * 142)
+  const [expanded, setExpanded] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [host, setHost] = useState<HTMLDivElement | null>(null)
 
-  return (
-    <div className="panel overflow-hidden">
+  useEffect(() => setMounted(true), [])
+
+  // Fullscreen mode owns the page: lock scrolling and allow Esc to close.
+  useEffect(() => {
+    if (!expanded) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [expanded])
+
+  const panel = (
+    <div
+      className={cn(
+        'panel overflow-hidden',
+        expanded &&
+          'fixed inset-0 z-[100] flex flex-col border-cyan/20 bg-void shadow-[0_0_120px_rgba(34,211,238,0.18)]'
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
           <GitBranch className="h-4 w-4 text-cyan" />
@@ -210,19 +240,53 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
             single elimination
           </span>
         </div>
-        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
-          scroll horizontally →
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400 sm:inline">
+            {expanded ? 'esc — свернуть' : 'scroll horizontally →'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            aria-pressed={expanded}
+            aria-label={expanded ? 'Свернуть сетку' : 'Развернуть сетку на весь экран'}
+            title={expanded ? 'Свернуть (Esc)' : 'Развернуть на весь экран'}
+            className="inline-flex items-center gap-1.5 border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-300 transition-colors hover:border-cyan/40 hover:text-cyan"
+          >
+            {expanded ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {expanded ? 'свернуть' : 'на весь экран'}
+            </span>
+          </button>
+        </div>
       </div>
 
-      <div className="scrollbar-thin overflow-x-auto">
-        <div className="flex min-w-max gap-3 px-4 pb-6 pt-4 sm:gap-5 sm:px-6">
+      <div
+        className={cn(
+          'scrollbar-thin overflow-x-auto',
+          expanded && 'min-h-0 flex-1 overflow-y-auto'
+        )}
+      >
+        <div
+          className={cn(
+            'flex min-w-max gap-3 px-4 pb-6 pt-4 sm:gap-5 sm:px-6',
+            expanded && 'min-h-full py-6'
+          )}
+        >
           {tournament.rounds.map((round, roundIndex) => {
             const isFinal = roundIndex === tournament.rounds.length - 1
             return (
               <div
                 key={round.round}
-                className="flex w-[248px] shrink-0 flex-col sm:w-[276px]"
+                className={cn(
+                  'flex shrink-0 flex-col',
+                  expanded
+                    ? 'w-[280px] sm:w-[320px] lg:w-[360px]'
+                    : 'w-[248px] sm:w-[276px]'
+                )}
               >
                 <div
                   className={cn(
@@ -254,7 +318,10 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
                 </div>
 
                 <div
-                  className="flex flex-col justify-around gap-3 py-1"
+                  className={cn(
+                    'flex flex-col justify-around gap-3 py-1',
+                    expanded && 'flex-1 justify-around'
+                  )}
                   style={{ minHeight: bracketHeight }}
                 >
                   {round.matches.map((match) => (
@@ -271,6 +338,13 @@ function Bracket({ tournament }: { tournament: TournamentData }) {
           })}
         </div>
       </div>
+    </div>
+  )
+
+  // Portal into <body> so the fullscreen panel escapes the page's stacking context.
+  return (
+    <div ref={setHost}>
+      {mounted && expanded && host ? createPortal(panel, document.body) : panel}
     </div>
   )
 }
