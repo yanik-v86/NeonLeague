@@ -82,7 +82,9 @@ export default async function AdminDashboardPage() {
       <AdminPageHeader
         eyebrow="control deck // overview"
         title="Обзор системы"
-        description={`${settings.eventName} · ${settings.eventDates} · данные обновляются на экранах в реальном времени`}
+        description={`${settings.eventName} · ${
+          data.scope.season?.name ?? 'сезон'
+        } · ${settings.eventDates} · данные обновляются на экранах в реальном времени`}
         actions={
           <>
             <Link href="/admin/teams/new" className="btn-primary">

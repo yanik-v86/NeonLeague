@@ -39,8 +39,11 @@ export function PointsManager({
   initialEvents: AdminPointEvent[]
 }) {
   const router = useRouter()
+  const [seasonId, setSeasonId] = useState(initialLeaderboard.scope.season?.id ?? '')
+  const [gameId, setGameId] = useState('')
+  const boardKey = `/api/public/leaderboard?season=${seasonId}&game=${gameId}`
   const { data = initialLeaderboard, mutate: mutateBoard } = useSWR<LeaderboardData>(
-    '/api/public/leaderboard',
+    boardKey,
     fetcher,
     {
       fallbackData: initialLeaderboard,
@@ -50,7 +53,7 @@ export function PointsManager({
     }
   )
   const { data: eventsData, mutate: mutateEvents } = useSWR<{ events: AdminPointEvent[] }>(
-    '/api/admin/points',
+    `/api/admin/points?season=${seasonId}&game=${gameId}`,
     fetcher,
     {
       fallbackData: { events: initialEvents },
@@ -111,7 +114,9 @@ export function PointsManager({
           targetId,
           amount: Math.trunc(delta),
           category,
-          reason: reason.trim() || null
+          reason: reason.trim() || null,
+          seasonId: seasonId || null,
+          gameId: gameId || null
         })
       })
       const payload = await response.json().catch(() => ({}))
@@ -196,6 +201,39 @@ export function PointsManager({
                     )}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">Сезон</label>
+                <select
+                  className="select text-xs"
+                  value={seasonId}
+                  onChange={(event) => setSeasonId(event.target.value)}
+                >
+                  {data.scope.seasons.map((season) => (
+                    <option key={season.id} value={season.id}>
+                      {season.name}
+                      {season.status === 'FINISHED' ? ' · архив' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Игра</label>
+                <select
+                  className="select text-xs"
+                  value={gameId}
+                  onChange={(event) => setGameId(event.target.value)}
+                >
+                  <option value="">Все игры (сезон)</option>
+                  {data.scope.games.map((game) => (
+                    <option key={game.id} value={game.id}>
+                      {game.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -328,7 +366,9 @@ export function PointsManager({
 
         <AdminCard
           title="Текущий зачёт"
-          description="Живые суммы по всем начислениям"
+          description={`${data.scope.season?.name ?? 'Сезон'} · ${
+            data.scope.game?.shortName || data.scope.game?.name || 'все игры'
+          }`}
           action={
             <div className="flex gap-1">
               {(['teams', 'players'] as const).map((tab) => (
@@ -433,11 +473,12 @@ export function PointsManager({
       >
         {events.length ? (
           <div className="max-h-[52vh] overflow-auto scrollbar-thin">
-            <table className="w-full min-w-[820px] text-left">
+            <table className="w-full min-w-[920px] text-left">
               <thead className="sticky top-0 z-10 bg-panel">
                 <tr className="border-b border-white/[0.06]">
                   <th className="px-4 py-2.5 table-head">Время</th>
                   <th className="px-4 py-2.5 table-head">Кому</th>
+                  <th className="px-4 py-2.5 table-head">Игра</th>
                   <th className="px-4 py-2.5 table-head">Категория</th>
                   <th className="px-4 py-2.5 table-head">Баллы</th>
                   <th className="px-4 py-2.5 table-head">Причина</th>
@@ -467,6 +508,20 @@ export function PointsManager({
                             </span>
                           )}
                         </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {event.game ? (
+                          <span
+                            className="font-mono text-[11px] uppercase tracking-[0.14em]"
+                            style={{ color: event.game.accentColor }}
+                          >
+                            {event.game.shortName || event.game.name}
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                            сезон
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-2.5">
                         <span

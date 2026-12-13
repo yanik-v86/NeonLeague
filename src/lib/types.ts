@@ -1,5 +1,39 @@
 export type TournamentStatusValue = 'DRAFT' | 'LIVE' | 'FINISHED'
 export type MatchStatusValue = 'SCHEDULED' | 'LIVE' | 'FINISHED'
+export type SeasonStatusValue = 'DRAFT' | 'LIVE' | 'FINISHED'
+
+export type GameSummary = {
+  id: string
+  name: string
+  shortName: string | null
+  slug: string
+  description: string | null
+  logoUrl: string | null
+  coverUrl: string | null
+  accentColor: string
+  isActive: boolean
+  sortOrder: number
+  tournaments?: number
+}
+
+export type SeasonSummary = {
+  id: string
+  number: number
+  name: string
+  description: string | null
+  status: SeasonStatusValue
+  startsAt: string | null
+  endsAt: string | null
+  isCurrent: boolean
+  games?: number
+}
+
+export type ScopeSelection = {
+  season: SeasonSummary | null
+  game: GameSummary | null
+  seasons: SeasonSummary[]
+  games: GameSummary[]
+}
 
 export type TeamRef = {
   id: string
@@ -34,6 +68,7 @@ export type TeamStanding = {
   previousRank: number | null
   playerCount: number
   players: (PlayerRef & { isActive: boolean; points: number })[]
+  games: GameSummary[]
   lastEventAt: string | null
 }
 
@@ -59,6 +94,7 @@ export type PointEventView = {
   createdAt: string
   team: TeamRef | null
   player: PlayerRef | null
+  game: { id: string; name: string; shortName: string | null; accentColor: string } | null
 }
 
 export type LeaderboardData = {
@@ -73,6 +109,7 @@ export type LeaderboardData = {
     pointsAwarded: number
     topTeamScore: number
   }
+  scope: ScopeSelection
   tournament: {
     id: string
     name: string
@@ -104,6 +141,11 @@ export type BracketRound = {
   matches: MatchView[]
 }
 
+export type TournamentEntryView = {
+  teamId: string
+  seed: number
+}
+
 export type TournamentData = {
   id: string
   name: string
@@ -114,9 +156,17 @@ export type TournamentData = {
   bestOfByDepth: string
   totalRounds: number
   rounds: BracketRound[]
+  entries: TournamentEntryView[]
   champion: TeamRef | null
   finishedAt: string | null
+  game: GameSummary | null
+  season: SeasonSummary | null
   updatedAt: string
+}
+
+export type TournamentPageData = {
+  tournament: TournamentData | null
+  scope: ScopeSelection
 }
 
 export type TeamProfile = TeamStanding

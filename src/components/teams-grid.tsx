@@ -117,6 +117,20 @@ function TeamCard({
             >
               {team.tag}
             </span>
+            {team.games.map((game) => (
+              <span
+                key={game.id}
+                title={game.name}
+                className="border px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase"
+                style={{
+                  color: game.accentColor,
+                  borderColor: hexToRgba(game.accentColor, 0.3),
+                  backgroundColor: hexToRgba(game.accentColor, 0.06)
+                }}
+              >
+                {game.shortName || game.name}
+              </span>
+            ))}
           </div>
           <p className="mt-1 font-sans text-sm italic leading-snug text-slate-400">
             «{team.motto || 'Без девиза'}»
@@ -252,6 +266,23 @@ function TeamModal({
           <p className="mt-4 font-sans text-base italic text-cyan/80">
             «{team.motto || 'Без девиза'}»
           </p>
+          {team.games.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {team.games.map((game) => (
+                <span
+                  key={game.id}
+                  className="border px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em]"
+                  style={{
+                    color: game.accentColor,
+                    borderColor: hexToRgba(game.accentColor, 0.3),
+                    backgroundColor: hexToRgba(game.accentColor, 0.06)
+                  }}
+                >
+                  {game.shortName || game.name}
+                </span>
+              ))}
+            </div>
+          )}
           <p className="mt-3 text-sm leading-relaxed text-slate-400">
             {team.description || 'Описание команды пока не добавлено.'}
           </p>
@@ -378,7 +409,7 @@ export function TeamsGrid({ initialData }: { initialData: LeaderboardData }) {
         <div>
           <div className="eyebrow inline-flex items-center gap-2">
             <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-cyan" />
-            team archive // season 04
+            team archive // {data.scope.season?.name.toLowerCase() ?? 'сезон'}
           </div>
           <h1 className="mt-4 font-display text-[clamp(2.2rem,5.6vw,4.4rem)] font-black uppercase leading-[0.95]">
             <span className="bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">

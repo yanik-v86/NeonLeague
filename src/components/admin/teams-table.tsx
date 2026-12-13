@@ -17,7 +17,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { data = initialData, mutate } = useSWR<LeaderboardData>(
-    '/api/public/leaderboard',
+    '/api/public/leaderboard?all=1',
     fetcher,
     { fallbackData: initialData, refreshInterval: 15000, keepPreviousData: true }
   )

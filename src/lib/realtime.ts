@@ -4,6 +4,8 @@ type RealtimeResource =
   | 'players'
   | 'points'
   | 'tournament'
+  | 'games'
+  | 'seasons'
   | 'settings'
   | 'all'
 

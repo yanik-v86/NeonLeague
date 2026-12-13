@@ -122,15 +122,16 @@ src/
     globals.css              # CSS-переменные тем + @layer components
     (site)/                  # публичные страницы: /, /teams, /tournament
     admin/(auth)/login/      # страница входа (без сайдбара)
-    admin/(panel)/           # админка: обзор, teams, players, points, tournament, settings
+    admin/(panel)/           # админка: обзор, teams, players, points, tournament, games, seasons, settings
     api/
       auth/                  # login, logout, me
-      public/                # leaderboard, tournament, settings
-      admin/                 # CRUD команд/игроков/баллов, турнир, матчи, настройки, upload
+      public/                # leaderboard, tournament, catalog, settings
+      admin/                 # CRUD команд/игроков/баллов/игр/сезонов, турнир, матчи, настройки, upload
       uploads/[...path]/     # отдача файлов из UPLOAD_DIR
       health/                # проверка БД + realtime
   components/
     *.tsx                    # публичный UI: экран лидерборда, сетка, команды, шапка, футер
+    scope-switcher.tsx       # переключатель сезона и игры
     admin/                   # админ-формы, таблицы, навигация, загрузка изображений
   lib/
     prisma.ts                # singleton PrismaClient
@@ -138,8 +139,9 @@ src/
     api.ts                   # apiError / parseJson / serverError
     schemas.ts               # все zod-схемы валидации
     admin-data.ts            # маппинг zod-входа в данные Prisma
-    leaderboard.ts           # расчёт зачёта и статистики
-    tournament.ts            # генерация/пересчёт сетки, обновление матчей
+    catalog.ts               # игры, сезоны, resolveScope, ensureDefaultScope
+    leaderboard.ts           # расчёт зачёта и статистики в разрезе сезона/игры
+    tournament.ts            # генерация/пересчёт сетки по участникам, обновление матчей
     settings.ts              # настройки события (key/value + дефолты)
     realtime.ts              # broadcast()
     types.ts                 # типы DTO для клиента
@@ -147,23 +149,31 @@ src/
     utils.ts                 # cn, форматирование чисел/дат, цвета
   middleware.ts              # защита /admin/*
 server.mjs                   # Next request handler + Socket.IO + graceful shutdown
-scripts/generate-demo-assets.mjs  # генерация SVG-логотипов/обложек в public/demo
+scripts/generate-demo-assets.mjs  # генерация SVG-логотипов/обложек игр и команд в public/demo
 public/demo/                 # демо-ассеты (avatars, covers, logos)
 data/uploads/                # локальные загрузки (в git не попадает)
 ```
 
 ## Модель данных (`prisma/schema.prisma`)
 
+- **Game** — дисциплина лиги: `name`, `shortName`, `slug` (уникален), `description`, `logoUrl`,
+  `coverUrl`, `accentColor`, `isActive`, `sortOrder`.
+- **Season** — сезон: `number` (уникален), `name`, `description`, `status`
+  (`DRAFT` | `LIVE` | `FINISHED`), `startsAt`, `endsAt`, `isCurrent`.
+- **Tournament** — принадлежит паре сезон × игра (`seasonId`, `gameId`), уникальной в рамках
+  сезона. Имя, подзаголовок, `status`, `bracketSize`, `winPoints`, `bestOfByDepth`.
+- **TournamentEntry** — состав участников конкретного турнира: `(tournamentId, teamId)` — PK,
+  `seed` уникален внутри турнира. Источник истины для посева в сетке. `Team.seed` — глобальный
+  запасной посев команды.
 - **Team** — название, тег (уникальность проверяется в API), город, девиз, описание, логотип,
   обложка, акцентный цвет (`#rrggbb`), капитан, `seed`, `socials` (JSON). Связи: `players`,
-  `pointEvents`, матчи как TeamA/TeamB/Winner.
+  `pointEvents`, `entries`, матчи как TeamA/TeamB/Winner.
 - **Player** — никнейм, ФИО, роль, страна, фото, `isActive`, `teamId` (`onDelete: SetNull`).
 - **PointEvent** — запись начисления: `amount` (может быть отрицательным), `reason`,
-  `category` (`AWARD` | `BONUS` | `PENALTY`), `teamId`, `playerId`, `matchId`.
+  `category` (`AWARD` | `BONUS` | `PENALTY` | `MATCH`), `seasonId` (**обязателен**),
+  `gameId` (NULL = общесезонное начисление), `teamId`, `playerId`, `matchId`.
   - `matchId` **уникален** — одно начисление на матч, это защита от двойных баллов.
   - Команда фиксируется в событии: перевод игрока не переписывает историю.
-- **Tournament** — имя, подзаголовок, `status` (`DRAFT` | `LIVE` | `FINISHED`),
-  `bracketSize` (2/4/8/16/32), `winPoints`.
 - **Match** — `round`, `slot`, участники `teamAId`/`teamBId`, счёт, `winnerId`, `status`
   (`SCHEDULED` | `LIVE` | `FINISHED`), `isBye`, `bestOf`, `scheduledAt`.
   - Уникальный ключ `(tournamentId, round, slot)`.
@@ -178,7 +188,11 @@ data/uploads/                # локальные загрузки (в git не 
 ### Баллы
 
 - Командный зачёт = сумма `PointEvent.amount` по `teamId`; индивидуальный — по `playerId`.
-- `gain` = сумма событий за последние 24 часа.
+- Зачёт всегда считается в разрезе сезона (`seasonId`) и, если выбрана игра, — по `gameId`.
+  События с `gameId = NULL` общесезонные и попадают только в режим «Все игры».
+- `getLeaderboardData({ seasonId, gameId })` в `src/lib/leaderboard.ts` фильтрует команды по
+  участникам турниров сезона/игры и по событиям; `includeAllTeams` отключает фильтр (админка).
+- `gain` = сумма событий за последние 24 часа в том же разрезе.
 - Ранги: сортировка по сумме, при равенстве — по имени/никнейму; одинаковые суммы получают
   одинаковый ранг, следующий ранг идёт через пропуск (1, 1, 3).
 - Автобаллы за матч создаются в `recomputeBracket()`: по одному событию на завершённый матч,
@@ -189,8 +203,11 @@ data/uploads/                # локальные загрузки (в git не 
 
 ### Сетка
 
-- Размер 2/4/8/16/32. Посев — `Team.seed`; при дырах/отсутствии сида команды добираются в
-  свободные слоты по порядку. Стандартный порядок сидов даёт `seedOrder()`.
+- Размер 2/4/8/16/32. Посев берётся из `TournamentEntry.seed` (порядок выбора в админке);
+  при дырах команды добираются в свободные слоты по порядку. Стандартный порядок сидов даёт
+  `seedOrder()`.
+- В сетку попадают только команды, отмеченные участниками турнира. `generateBracket()` читает
+  `TournamentEntry`, а не всех команд БД.
 - Первый раунд заполняется командами; BYE возможны только в первом раунде (один участник —
   автопроход, пустой слот помечается как завершённый «мёртвый» BYE).
 - `recomputeBracket()` — главный инвариант:
@@ -204,7 +221,11 @@ data/uploads/                # локальные загрузки (в git не 
   LIVE/FINISHED матча.
 - `generateBracket()` и `resetBracket()` удаляют матчи и **автоматические турнирные** баллы
   (`PointEvent` с `matchId`), но сохраняют ручные начисления и профили команд.
+- Изменение состава участников в API турнира сбрасывает матчи и автобаллы, чтобы в сетке не
+  остались команды, которых больше нет в списке.
 - При изменении `winPoints` существующая сетка пересчитывается.
+- Один турнир на пару сезон × игра (`@@unique([seasonId, gameId])`); `createTournament()`
+  создаёт его с полным списком команд, администратор снимает лишние.
 
 ## Авторизация и безопасность
 
@@ -231,7 +252,8 @@ data/uploads/                # локальные загрузки (в git не 
   (`src/app/(site)/layout.tsx`); админка сокет не слушает и живёт на SWR-polling’е +
   локальном `mutate()` после своих запросов.
 - `broadcast(resource)` шлёт `neon:update` с `{ resource, at }`.
-  Ресурсы: `leaderboard`, `teams`, `players`, `points`, `tournament`, `settings`, `all`.
+  Ресурсы: `leaderboard`, `teams`, `players`, `points`, `tournament`, `games`, `seasons`,
+  `settings`, `all`.
 - Сейчас клиент не фильтрует по `resource` — ревалидирует всё. Если добавишь новый ресурс,
   добавь его в union-тип в `realtime.ts` и вызывай broadcast после мутации.
 - Резервный polling в SWR остаётся обязательным: он спасает, если сокет недоступен.
@@ -246,8 +268,9 @@ data/uploads/                # локальные загрузки (в git не 
 
 | Метод | Путь | Назначение |
 | --- | --- | --- |
-| `GET` | `/api/public/leaderboard` | Зачёт, статистика, лента, турнир |
-| `GET` | `/api/public/tournament` | Сетка, раунды, чемпион |
+| `GET` | `/api/public/leaderboard?season=&game=` | Зачёт, статистика, лента, турнир в разрезе сезона/игры |
+| `GET` | `/api/public/tournament?season=&game=` | Сетка, раунды, участники, чемпион |
+| `GET` | `/api/public/catalog` | Игры и сезоны |
 | `GET` | `/api/public/settings` | Настройки события |
 | `GET` | `/api/health` | БД + доступность realtime |
 
@@ -267,11 +290,15 @@ data/uploads/                # локальные загрузки (в git не 
 | `PATCH/DELETE` | `/api/admin/teams/:id` | Изменение / удаление |
 | `GET/POST` | `/api/admin/players` | Список / создание игрока |
 | `PATCH/DELETE` | `/api/admin/players/:id` | Изменение / удаление |
-| `GET/POST` | `/api/admin/points` | История (200) / ручное начисление |
+| `GET/POST` | `/api/admin/points` | История (200, фильтры `season`/`game`) / ручное начисление |
 | `DELETE` | `/api/admin/points/:id` | Отмена ручного начисления |
-| `GET/PATCH` | `/api/admin/tournament` | Турнир: чтение / параметры |
-| `POST` | `/api/admin/tournament/generate` | Сформировать сетку |
-| `POST` | `/api/admin/tournament/reset` | Сбросить сетку |
+| `GET/POST` | `/api/admin/games` | Список / создание игры |
+| `PATCH/DELETE` | `/api/admin/games/:id` | Изменение / удаление (409 при наличии данных) |
+| `GET/POST` | `/api/admin/seasons` | Список / создание сезона |
+| `PATCH/DELETE` | `/api/admin/seasons/:id` | Изменение, текущий сезон / удаление (409 при данных) |
+| `GET/POST/PATCH` | `/api/admin/tournament` | Чтение, создание (сезон + игра), параметры и участники |
+| `POST` | `/api/admin/tournament/generate` | Сформировать сетку (тело `{ tournamentId }`) |
+| `POST` | `/api/admin/tournament/reset` | Сбросить сетку (тело `{ tournamentId }`) |
 | `PATCH` | `/api/admin/matches/:id` | Счёт, статус, участники, формат, время |
 | `GET/PATCH` | `/api/admin/settings` | Настройки события |
 | `POST` | `/api/admin/upload` | Загрузка изображения (multipart `file`) |
@@ -419,6 +446,12 @@ npm run build       # если менял роутинг, конфиги, сер
 4. Вывод в форме (`components/admin/*-form.tsx`) и в публичном UI/типах.
 5. Проверь `src/lib/types.ts`, если поле уходит на клиент.
 
+**Добавить игру или сезон**
+- Игры правятся в `/admin/games` (`gameSchema`, `gameData`), сезоны — в `/admin/seasons`
+  (`seasonSchema`, `seasonData`). Текущий сезон ровно один: API снимает флаг с остальных.
+- Удаление игры/сезона с турнирами или начислениями возвращает 409 — сначала уберите данные.
+- Новая игра сразу появляется в фильтрах лидерборда и в переключателе сетки.
+
 **Добавить realtime-ресурс**
 1. Расширь union `RealtimeResource` в `src/lib/realtime.ts`.
 2. Вызови `broadcast('<resource>')` после мутации в API.
@@ -441,6 +474,15 @@ npm run build       # если менял роутинг, конфиги, сер
   явно. Не меняй порядок операций в транзакции без понимания.
 - Ничья в завершённом матче запрещена; для BYE счёт должен быть `null`.
 - `params` в Next 15 — Promise; синхронное обращение к `params.id` — ошибка типов/рантайма.
+- `searchParams` в страницах Next 15 тоже Promise — жди его перед чтением `season`/`game`.
+- `PointEvent.seasonId` обязателен: любое новое начисление должно получить сезон (API берёт
+  текущий, если не передан). `gameId = NULL` — общесезонное начисление, видно только в
+  режиме «Все игры».
+- Турнир уникален для пары сезон × игра, `ensureTournament()` больше нет: используй
+  `createTournament(seasonId, gameId)` или `getTournamentPageData({ seasonId, gameId })`.
+- Сетка строится по `TournamentEntry`; если добавил команду в БД, её нужно отметить в
+  карточке турнира, иначе в сетку она не попадёт.
+- Удаление игры/сезона с данными запрещено API (409) намеренно — не обходи проверку в БД.
 - Клиентские компоненты не должны импортировать `@/lib/prisma`, `@/lib/auth` (там `next/headers`)
   или что-либо с `node:*`.
 - При смене `winPoints` на уже сформированной сетке нужен пересчёт — API это делает, но

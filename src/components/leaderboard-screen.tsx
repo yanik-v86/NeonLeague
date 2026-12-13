@@ -18,6 +18,7 @@ import {
 import { AnimatedNumber } from '@/components/animated-number'
 import { LiveBadge, useRealtime } from '@/components/realtime-provider'
 import { PlayerAvatar } from '@/components/player-avatar'
+import { ScopeSwitcher } from '@/components/scope-switcher'
 import { TeamLogo } from '@/components/team-logo'
 import type { AppSettings } from '@/lib/settings'
 import type {
@@ -524,16 +525,18 @@ export function LeaderboardScreen({
 }) {
   const [tab, setTab] = useState<Tab>('teams')
   const { lastEventAt } = useRealtime()
-  const { data = initialData } = useSWR<LeaderboardData>(
-    '/api/public/leaderboard',
-    fetcher,
-    {
-      fallbackData: initialData,
-      refreshInterval: 15000,
-      revalidateOnFocus: true,
-      keepPreviousData: true
-    }
-  )
+  const initialKey = `/api/public/leaderboard?season=${
+    initialData.scope.season?.id ?? ''
+  }&game=${initialData.scope.game?.id ?? ''}`
+  const { data = initialData } = useSWR<LeaderboardData>(initialKey, fetcher, {
+    fallbackData: initialData,
+    refreshInterval: 15000,
+    revalidateOnFocus: true,
+    keepPreviousData: true
+  })
+
+  const scope = initialData.scope
+  const season = scope.season
 
   const topScore = data.stats.topTeamScore
   const topPlayerScore = data.players[0]?.total ?? 0
@@ -549,7 +552,8 @@ export function LeaderboardScreen({
             <div className="flex flex-wrap items-center gap-3">
               <span className="eyebrow inline-flex items-center gap-2">
                 <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-cyan" />
-                live standings // season 04
+                live standings // {season?.name.toLowerCase() ?? 'сезон'}
+                {scope.game ? ` · ${scope.game.shortName || scope.game.name}` : ' · все игры'}
               </span>
               <span className="hidden h-3 w-px bg-white/10 sm:block" />
               <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
@@ -590,6 +594,8 @@ export function LeaderboardScreen({
                 </span>
               )}
             </div>
+
+            <ScopeSwitcher scope={scope} basePath="/" className="mt-4" />
           </div>
 
           <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4 xl:w-[520px] xl:grid-cols-2">

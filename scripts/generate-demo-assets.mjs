@@ -102,6 +102,58 @@ const cover = (team, index) => {
 await mkdir(path.join(out, 'logos'), { recursive: true })
 await mkdir(path.join(out, 'covers'), { recursive: true })
 await mkdir(path.join(out, 'avatars'), { recursive: true })
+await mkdir(path.join(out, 'games'), { recursive: true })
+
+const games = [
+  { slug: 'cs2', tag: 'CS2', label: 'TACTICAL FPS', color: '#f59e0b' },
+  { slug: 'dota2', tag: 'DOTA 2', label: 'MOBA 5×5', color: '#f87171' }
+]
+
+const gameLogo = (game) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101018"/>
+      <stop offset="1" stop-color="#05060c"/>
+    </linearGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="${game.color}" stroke-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <path d="M200 20 L356 110 L356 290 L200 380 L44 290 L44 110 Z" fill="url(#bg)" stroke="${game.color}" stroke-opacity="0.55" stroke-width="3"/>
+  <path d="M200 20 L356 110 L356 290 L200 380 L44 290 L44 110 Z" fill="url(#grid)" opacity="0.8"/>
+  <text x="200" y="228" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" fill="${game.color}" letter-spacing="3">${game.tag}</text>
+  <text x="200" y="112" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="${game.color}" fill-opacity="0.7" letter-spacing="5">${game.label}</text>
+</svg>`
+
+const gameCover = (game) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0d16"/>
+      <stop offset="0.6" stop-color="#07090f"/>
+      <stop offset="1" stop-color="#04060d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="18%" r="80%">
+      <stop offset="0" stop-color="${game.color}" stop-opacity="0.3"/>
+      <stop offset="0.6" stop-color="${game.color}" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="${game.color}" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="lines" width="46" height="46" patternUnits="userSpaceOnUse">
+      <path d="M0 46 L46 0" stroke="${game.color}" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="800" fill="url(#base)"/>
+  <rect width="1600" height="800" fill="url(#lines)"/>
+  <rect width="1600" height="800" fill="url(#glow)"/>
+  <text x="90" y="330" font-family="Arial, Helvetica, sans-serif" font-size="170" font-weight="900" fill="${game.color}" letter-spacing="10">${game.tag}</text>
+  <text x="96" y="400" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#94a3b8" letter-spacing="12">${game.label}</text>
+  <rect x="60" y="60" width="1480" height="680" fill="none" stroke="${game.color}" stroke-opacity="0.18"/>
+</svg>`
+
+for (const game of games) {
+  await writeFile(path.join(out, 'games', `${game.slug}.svg`), gameLogo(game))
+  await writeFile(path.join(out, 'games', `${game.slug}-cover.svg`), gameCover(game))
+}
+
 
 for (const [index, team] of teams.entries()) {
   await writeFile(path.join(out, 'logos', `${team.slug}.svg`), logo(team))

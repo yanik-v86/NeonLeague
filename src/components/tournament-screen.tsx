@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChevronRight,
   Crown,
+  Gamepad2,
   GitBranch,
   MapPin,
   Maximize2,
@@ -19,10 +20,15 @@ import {
   Zap
 } from 'lucide-react'
 import { LiveBadge } from '@/components/realtime-provider'
+import { ScopeSwitcher } from '@/components/scope-switcher'
 import { TeamLogo } from '@/components/team-logo'
 import type { AppSettings } from '@/lib/settings'
-import type { MatchView, TournamentData } from '@/lib/types'
-import { cn, fmtDate, hexToRgba } from '@/lib/utils'
+import type {
+  MatchView,
+  ScopeSelection,
+  TournamentData
+} from '@/lib/types'
+import { cn, fmtDate, hexToRgba, isSafeImageUrl } from '@/lib/utils'
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
 
@@ -535,24 +541,111 @@ function Info({
   )
 }
 
+function GameHeader({
+  game,
+  season
+}: {
+  game: ScopeSelection['game']
+  season: ScopeSelection['season']
+}) {
+  if (!game) return null
+  const accent = game.accentColor
+  return (
+    <div
+      className="relative mb-5 overflow-hidden border p-4 sm:p-5"
+      style={{
+        borderColor: hexToRgba(accent, 0.3),
+        background: `radial-gradient(ellipse 70% 140% at 0% 0%, ${hexToRgba(
+          accent,
+          0.14
+        )}, transparent 60%), var(--panel)`
+      }}
+    >
+      {isSafeImageUrl(game.coverUrl) && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={game.coverUrl as string}
+          alt=""
+          className="cover-art pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+        />
+      )}
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <div
+            className="flex h-14 w-14 shrink-0 items-center justify-center border bg-abyss/70"
+            style={{ borderColor: hexToRgba(accent, 0.35) }}
+          >
+            {isSafeImageUrl(game.logoUrl) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={game.logoUrl as string}
+                alt={game.name}
+                className="h-full w-full object-contain p-1.5"
+              />
+            ) : (
+              <Gamepad2 className="h-6 w-6" style={{ color: accent }} />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div
+              className="font-mono text-[11px] font-bold uppercase tracking-[0.22em]"
+              style={{ color: accent }}
+            >
+              {game.shortName || game.slug} · дисциплина
+            </div>
+            <h2 className="mt-1 font-display text-xl font-black uppercase tracking-[0.04em] text-white sm:text-2xl">
+              {game.name}
+            </h2>
+            {game.description && (
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+                {game.description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {season && (
+          <div className="shrink-0 border border-white/10 bg-white/[0.02] px-3 py-2">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
+              сезон
+            </div>
+            <div className="mt-1 font-display text-sm font-bold uppercase tracking-[0.08em] text-slate-200">
+              {season.name}
+              {season.status === 'FINISHED' ? ' · архив' : ''}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function TournamentScreen({
-  initialData,
+  initialTournament,
+  scope: initialScope,
   settings
 }: {
-  initialData: TournamentData | null
+  initialTournament: TournamentData | null
+  scope: ScopeSelection
   settings: AppSettings
 }) {
-  const { data } = useSWR<{ tournament: TournamentData | null }>(
-    '/api/public/tournament',
+  const key = `/api/public/tournament?season=${
+    initialScope.season?.id ?? ''
+  }&game=${initialScope.game?.id ?? ''}`
+  const { data } = useSWR<{ tournament: TournamentData | null; scope: ScopeSelection }>(
+    key,
     fetcher,
     {
-      fallbackData: { tournament: initialData },
+      fallbackData: { tournament: initialTournament, scope: initialScope },
       refreshInterval: 15000,
       revalidateOnFocus: true,
       keepPreviousData: true
     }
   )
   const tournament = data?.tournament ?? null
+  const scope = initialScope
+  const game = scope.game ?? tournament?.game ?? null
+  const season = scope.season ?? tournament?.season ?? null
   const hasBracket = Boolean(tournament?.rounds.some((round) => round.matches.length))
 
   return (
@@ -573,7 +666,10 @@ export function TournamentScreen({
               </span>
             </h1>
             <p className="mt-2 max-w-2xl text-sm uppercase tracking-[0.14em] text-slate-400 sm:text-base">
-              {tournament?.subtitle || 'Плей-офф · путь команд до гранд-финала'}
+              {tournament?.subtitle ||
+                (game
+                  ? `${game.name} · ${season?.name ?? 'плей-офф'}`
+                  : 'Плей-офф · путь команд до гранд-финала')}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
@@ -603,6 +699,8 @@ export function TournamentScreen({
                 </span>
               )}
             </div>
+
+            <ScopeSwitcher scope={scope} basePath="/tournament" className="mt-4" />
           </div>
 
           <div className="grid w-full grid-cols-2 gap-2.5 sm:max-w-md">
@@ -634,6 +732,8 @@ export function TournamentScreen({
 
       <div className="divider-gradient my-8" />
 
+      <GameHeader game={game} season={season} />
+
       {tournament && <ChampionBanner tournament={tournament} />}
 
       {tournament && hasBracket ? (
@@ -649,11 +749,12 @@ export function TournamentScreen({
           <GitBranch className="h-10 w-10 text-cyan/70" />
           <div>
             <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-slate-200">
-              Сетка ещё не сформирована
+              {game ? `Турнир по ${game.name} ещё не создан` : 'Сетка ещё не сформирована'}
             </p>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
-              Добавьте команды и сформируйте турнирную сетку в панели администратора.
-              После этого матчи и движение команд до финала появятся здесь автоматически.
+              Создайте турнир для этой игры в панели администратора, отметьте участников и
+              сформируйте сетку. После этого матчи и движение команд до финала появятся
+              здесь автоматически.
             </p>
           </div>
           <Link href="/admin/tournament" className="btn-primary">

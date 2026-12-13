@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Команды' }
 
 export default async function AdminTeamsPage() {
-  const data = await getLeaderboardData()
+  const data = await getLeaderboardData({ includeAllTeams: true })
   return (
     <>
       <AdminPageHeader

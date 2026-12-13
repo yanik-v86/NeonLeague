@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#151009"/>
+      <stop offset="1" stop-color="#05060c"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#f59e0b" stroke-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <path d="M200 20 L356 110 L356 290 L200 380 L44 290 L44 110 Z" fill="url(#bg)" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="3"/>
+  <path d="M200 20 L356 110 L356 290 L200 380 L44 290 L44 110 Z" fill="url(#grid)" opacity="0.8"/>
+  <circle cx="200" cy="190" r="62" fill="none" stroke="#f59e0b" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M168 190 H232 M200 158 V222" stroke="#f59e0b" stroke-width="4" filter="url(#glow)"/>
+  <text x="200" y="270" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="70" font-weight="900" fill="#f59e0b" letter-spacing="4" filter="url(#glow)">CS2</text>
+  <text x="200" y="112" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#f59e0b" fill-opacity="0.7" letter-spacing="5">TACTICAL FPS</text>
+</svg>

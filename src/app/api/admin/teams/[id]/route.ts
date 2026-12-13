@@ -42,6 +42,11 @@ export async function DELETE(_request: Request, { params }: Params) {
   const { id } = await params
 
   try {
+    const entryTournaments = await prisma.tournamentEntry.findMany({
+      where: { teamId: id },
+      select: { tournamentId: true }
+    })
+
     await prisma.$transaction(async (tx) => {
       await tx.pointEvent.deleteMany({
         where: { teamId: id, playerId: null }
@@ -49,11 +54,8 @@ export async function DELETE(_request: Request, { params }: Params) {
       await tx.team.delete({ where: { id } })
     })
 
-    const tournament = await prisma.tournament.findFirst({
-      orderBy: { createdAt: 'desc' }
-    })
-    if (tournament) {
-      await recomputeBracket(tournament.id)
+    for (const tournamentId of new Set(entryTournaments.map((row) => row.tournamentId))) {
+      await recomputeBracket(tournamentId)
     }
 
     broadcast('teams')

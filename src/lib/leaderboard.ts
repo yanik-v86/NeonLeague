@@ -1,90 +1,183 @@
 import { prisma } from '@/lib/prisma'
+import { gameSelect, resolveScope, serializeGame, type ScopeOptions } from '@/lib/catalog'
 import type {
+  GameSummary,
   LeaderboardData,
   PlayerStanding,
   PointEventView,
-  TeamStanding
+  TeamStanding,
+  TournamentStatusValue
 } from '@/lib/types'
 
 const DAY = 24 * 60 * 60 * 1000
 
-function empty() {
-  return { total: 0, gain: 0, lastEventAt: null as string | null }
+const teamRef = {
+  id: true,
+  name: true,
+  tag: true,
+  logoUrl: true,
+  accentColor: true
+} as const
+
+function emptyData(scope: LeaderboardData['scope']): LeaderboardData {
+  return {
+    teams: [],
+    players: [],
+    recent: [],
+    stats: {
+      teams: 0,
+      players: 0,
+      matches: 0,
+      finishedMatches: 0,
+      pointsAwarded: 0,
+      topTeamScore: 0
+    },
+    scope,
+    tournament: null,
+    updatedAt: new Date().toISOString()
+  }
 }
 
-export async function getLeaderboardData(): Promise<LeaderboardData> {
-  const dayAgo = new Date(Date.now() - DAY)
+export async function getLeaderboardData(
+  options: ScopeOptions & { includeAllTeams?: boolean } = {}
+): Promise<LeaderboardData> {
+  const scope = await resolveScope(options)
+  const { season, game } = scope
 
-  const [teamsRaw, playersRaw, teamTotals, playerTotals, teamGains, playerGains, recentRaw, tournament] =
+  if (!season) {
+    const empty = emptyData(scope)
+    empty.stats.players = await prisma.player.count({ where: { isActive: true } })
+    empty.stats.teams = await prisma.team.count()
+    return empty
+  }
+
+  const dayAgo = new Date(Date.now() - DAY)
+  const eventWhere = { seasonId: season.id, ...(game ? { gameId: game.id } : {}) }
+  const tournamentWhere = { seasonId: season.id, ...(game ? { gameId: game.id } : {}) }
+
+  const [entries, seasonEntries, tournaments, teamTotals, playerTotals, teamGains, playerGains, recentRaw] =
     await Promise.all([
-      prisma.team.findMany({
-        orderBy: [{ seed: 'asc' }, { createdAt: 'asc' }],
-        include: {
-          players: {
-            where: { isActive: true },
-            orderBy: { nickname: 'asc' }
-          }
-        }
+      prisma.tournamentEntry.findMany({
+        where: { tournament: tournamentWhere },
+        select: { teamId: true }
       }),
-      prisma.player.findMany({
-        where: { isActive: true },
-        include: {
-          team: {
-            select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
-          }
-        }
-      }),
-      prisma.pointEvent.groupBy({
-        by: ['teamId'],
-        _sum: { amount: true },
-        where: { teamId: { not: null } }
-      }),
-      prisma.pointEvent.groupBy({
-        by: ['playerId'],
-        _sum: { amount: true },
-        where: { playerId: { not: null } }
-      }),
-      prisma.pointEvent.groupBy({
-        by: ['teamId'],
-        _sum: { amount: true },
-        where: { teamId: { not: null }, createdAt: { gte: dayAgo } }
-      }),
-      prisma.pointEvent.groupBy({
-        by: ['playerId'],
-        _sum: { amount: true },
-        where: { playerId: { not: null }, createdAt: { gte: dayAgo } }
-      }),
-      prisma.pointEvent.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 12,
-        include: {
-          team: { select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true } },
-          player: {
-            select: { id: true, nickname: true, fullName: true, role: true, photoUrl: true }
-          }
-        }
-      }),
-      prisma.tournament.findFirst({
-        orderBy: { createdAt: 'desc' },
-        include: {
-          matches: {
-            where: { status: 'FINISHED' },
-            orderBy: [{ round: 'desc' }, { slot: 'asc' }],
-            include: {
-              winner: {
-                select: {
-                  id: true,
-                  name: true,
-                  tag: true,
-                  logoUrl: true,
-                  accentColor: true
-                }
-              }
+      prisma.tournamentEntry.findMany({
+        where: { tournament: { seasonId: season.id } },
+        select: {
+          teamId: true,
+          tournament: {
+            select: {
+              gameId: true,
+              game: { select: gameSelect }
             }
           }
         }
+      }),
+      prisma.tournament.findMany({
+        where: tournamentWhere,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          game: { select: gameSelect },
+          matches: {
+            include: { winner: { select: teamRef } }
+          }
+        }
+      }),
+      prisma.pointEvent.groupBy({
+        by: ['teamId'],
+        _sum: { amount: true },
+        where: { ...eventWhere, teamId: { not: null } }
+      }),
+      prisma.pointEvent.groupBy({
+        by: ['playerId'],
+        _sum: { amount: true },
+        where: { ...eventWhere, playerId: { not: null } }
+      }),
+      prisma.pointEvent.groupBy({
+        by: ['teamId'],
+        _sum: { amount: true },
+        where: { ...eventWhere, teamId: { not: null }, createdAt: { gte: dayAgo } }
+      }),
+      prisma.pointEvent.groupBy({
+        by: ['playerId'],
+        _sum: { amount: true },
+        where: { ...eventWhere, playerId: { not: null }, createdAt: { gte: dayAgo } }
+      }),
+      prisma.pointEvent.findMany({
+        where: eventWhere,
+        orderBy: { createdAt: 'desc' },
+        take: 12,
+        include: {
+          team: { select: teamRef },
+          player: {
+            select: { id: true, nickname: true, fullName: true, role: true, photoUrl: true }
+          },
+          game: { select: { id: true, name: true, shortName: true, accentColor: true } }
+        }
       })
     ])
+
+  const participantIds = new Set<string>()
+  const teamGames = new Map<string, GameSummary[]>()
+  for (const entry of entries) {
+    participantIds.add(entry.teamId)
+  }
+  for (const entry of seasonEntries) {
+    const list = teamGames.get(entry.teamId) ?? []
+    if (!list.some((item) => item.id === entry.tournament.gameId)) {
+      list.push(serializeGame(entry.tournament.game))
+    }
+    teamGames.set(entry.teamId, list)
+  }
+  for (const row of teamTotals) {
+    if (row.teamId) participantIds.add(row.teamId)
+  }
+
+  const restrictToParticipants = participantIds.size > 0 && !options.includeAllTeams
+  // An explicitly selected game with no data must show an empty board, while
+  // a completely fresh season falls back to every team in the league.
+  const emptyScope = !restrictToParticipants && Boolean(game) && !options.includeAllTeams
+  const teamIds = [...participantIds]
+
+  const eventPlayerIds = playerTotals
+    .map((row) => row.playerId)
+    .filter((id): id is string => Boolean(id))
+
+  const [teamsRaw, playersRaw, allMatches] = await Promise.all([
+    prisma.team.findMany({
+      where: options.includeAllTeams
+        ? undefined
+        : restrictToParticipants
+          ? { id: { in: teamIds } }
+          : emptyScope
+            ? { id: { in: [] } }
+            : undefined,
+      orderBy: [{ seed: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        players: {
+          where: { isActive: true },
+          orderBy: { nickname: 'asc' }
+        }
+      }
+    }),
+    prisma.player.findMany({
+      where: {
+        isActive: true,
+        ...(emptyScope
+          ? { id: { in: [] } }
+          : restrictToParticipants || eventPlayerIds.length
+            ? {
+                OR: [
+                  ...(restrictToParticipants ? [{ teamId: { in: teamIds } }] : []),
+                  ...(eventPlayerIds.length ? [{ id: { in: eventPlayerIds } }] : [])
+                ]
+              }
+            : {})
+      },
+      include: { team: { select: teamRef } }
+    }),
+    prisma.match.count({ where: { tournament: tournamentWhere } })
+  ])
 
   const teamTotalMap = new Map(teamTotals.map((row) => [row.teamId, row._sum.amount ?? 0]))
   const playerTotalMap = new Map(playerTotals.map((row) => [row.playerId, row._sum.amount ?? 0]))
@@ -127,6 +220,7 @@ export async function getLeaderboardData(): Promise<LeaderboardData> {
           isActive: player.isActive,
           points: playerTotalMap.get(player.id) ?? 0
         })),
+        games: teamGames.get(team.id) ?? [],
         lastEventAt: lastTeamEvent.get(team.id) ?? null
       }
     })
@@ -171,21 +265,23 @@ export async function getLeaderboardData(): Promise<LeaderboardData> {
     category: event.category,
     createdAt: event.createdAt.toISOString(),
     team: event.team,
-    player: event.player
+    player: event.player,
+    game: event.game
   }))
 
-  const matches = tournament?.matches ?? []
-  const finalRound = tournament ? Math.log2(tournament.bracketSize) : 0
+  // Prefer the selected game's tournament, otherwise the most recent one.
+  const featured =
+    tournaments.find((item) => item.gameId === game?.id) ?? tournaments[0] ?? null
+  const finalRound = featured ? Math.log2(featured.bracketSize) : 0
   const champion =
-    tournament?.matches.find(
+    featured?.matches.find(
       (match) => match.round === finalRound && match.status === 'FINISHED' && match.winner
     )?.winner ?? null
 
-  const finishedMatches = matches.length
-  const [allMatches, allPlayersCount] = await Promise.all([
-    prisma.match.count(),
-    prisma.player.count({ where: { isActive: true } })
-  ])
+  const allScopeMatches = tournaments.flatMap((item) => item.matches)
+  const finishedMatches = allScopeMatches.filter(
+    (match) => match.status === 'FINISHED' && !match.isBye
+  ).length
 
   return {
     teams,
@@ -193,17 +289,18 @@ export async function getLeaderboardData(): Promise<LeaderboardData> {
     recent,
     stats: {
       teams: teams.length,
-      players: allPlayersCount,
+      players: players.length,
       matches: allMatches,
       finishedMatches,
       pointsAwarded: teamTotals.reduce((sum, row) => sum + (row._sum.amount ?? 0), 0),
       topTeamScore: teams[0]?.total ?? 0
     },
-    tournament: tournament
+    scope,
+    tournament: featured
       ? {
-          id: tournament.id,
-          name: tournament.name,
-          status: tournament.status,
+          id: featured.id,
+          name: featured.name,
+          status: featured.status as TournamentStatusValue,
           champion
         }
       : null,

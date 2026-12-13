@@ -14,6 +14,25 @@ const settings = {
   footerNote: 'Официальный турнирный лидерборд'
 }
 
+const demoGames = [
+  {
+    slug: 'cs2',
+    name: 'Counter-Strike 2',
+    shortName: 'CS2',
+    description: 'Тактический шутер 5×5 — основная дисциплина лиги.',
+    accentColor: '#f59e0b',
+    sortOrder: 0
+  },
+  {
+    slug: 'dota2',
+    name: 'Dota 2',
+    shortName: 'DOTA 2',
+    description: 'Командная MOBA 5×5: драфт, карта и борьба за объекты.',
+    accentColor: '#f87171',
+    sortOrder: 1
+  }
+]
+
 const demoTeams = [
   {
     slug: 'void-runners',
@@ -171,10 +190,55 @@ async function seedSettings() {
   }
 }
 
+/** Games and the first season are catalog data, not demo data. */
+async function seedCatalog() {
+  for (const game of demoGames) {
+    const existing = await prisma.game.findUnique({ where: { slug: game.slug } })
+    if (!existing) {
+      await prisma.game.create({
+        data: {
+          ...game,
+          logoUrl: `/demo/games/${game.slug}.svg`,
+          coverUrl: `/demo/games/${game.slug}-cover.svg`,
+          isActive: true
+        }
+      })
+    } else if (!existing.logoUrl || !existing.coverUrl) {
+      // Keep admin-uploaded artwork, only fill the gaps left by the migration.
+      await prisma.game.update({
+        where: { id: existing.id },
+        data: {
+          logoUrl: existing.logoUrl ?? `/demo/games/${game.slug}.svg`,
+          coverUrl: existing.coverUrl ?? `/demo/games/${game.slug}-cover.svg`
+        }
+      })
+    }
+  }
+
+  await prisma.season.upsert({
+    where: { number: 1 },
+    update: {},
+    create: {
+      number: 1,
+      name: 'Сезон 1',
+      description: 'Первый сезон лиги.',
+      status: 'LIVE',
+      isCurrent: true
+    }
+  })
+}
+
 async function seedDemo() {
   const existing = await prisma.team.count()
   if (existing > 0) {
     console.log(`Seed skipped: ${existing} team(s) already exist.`)
+    return
+  }
+
+  const game = await prisma.game.findUnique({ where: { slug: 'cs2' } })
+  const season = await prisma.season.findUnique({ where: { number: 1 } })
+  if (!game || !season) {
+    console.log('Seed skipped: games or seasons are missing.')
     return
   }
 
@@ -223,6 +287,8 @@ async function seedDemo() {
         amount: player.points,
         category: 'AWARD',
         reason: player.points >= 100 ? 'MVP серии' : 'Индивидуальный вклад',
+        seasonId: season.id,
+        gameId: game.id,
         playerId: player.id,
         teamId: player.teamId,
         createdAt: minutesAgo(player.recent)
@@ -261,13 +327,23 @@ async function seedDemo() {
 
   const tournament = await prisma.tournament.create({
     data: {
-      name: 'NEON LEAGUE · PLAYOFFS',
-      subtitle: 'Плей-офф сезона 04',
+      seasonId: season.id,
+      gameId: game.id,
+      name: `${game.name} · ${season.name}`,
+      subtitle: 'Плей-офф · путь команд до гранд-финала',
       status: 'LIVE',
       bracketSize: 8,
       winPoints: 3,
       bestOfByDepth: '5,5,3,3,3'
     }
+  })
+
+  await prisma.tournamentEntry.createMany({
+    data: createdTeams.map((team, index) => ({
+      tournamentId: tournament.id,
+      teamId: team.id,
+      seed: index + 1
+    }))
   })
 
   const qf1 = await prisma.match.create({
@@ -370,6 +446,8 @@ async function seedDemo() {
       amount: 3,
       category: 'MATCH',
       reason: 'Победа · ЧЕТВЕРТЬФИНАЛ',
+      seasonId: season.id,
+      gameId: game.id,
       teamId: byTag.VR.id,
       matchId: qf1.id,
       createdAt: minutesAgo(12)
@@ -381,6 +459,8 @@ async function seedDemo() {
       amount: 3,
       category: 'MATCH',
       reason: 'Победа · ЧЕТВЕРТЬФИНАЛ',
+      seasonId: season.id,
+      gameId: game.id,
       teamId: byTag.QE.id,
       matchId: qf2.id,
       createdAt: minutesAgo(9)
@@ -394,6 +474,7 @@ async function seedDemo() {
 
 async function main() {
   await seedSettings()
+  await seedCatalog()
   const shouldSeedDemo = process.env.SEED_DEMO !== 'false'
   if (shouldSeedDemo) {
     await seedDemo()

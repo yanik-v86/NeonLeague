@@ -19,8 +19,50 @@ enum MatchStatus {
   FINISHED
 }
 
+enum SeasonStatus {
+  DRAFT
+  LIVE
+  FINISHED
+}
+
+model Game {
+  id          String       @id @default(cuid())
+  name        String
+  shortName   String?
+  slug        String       @unique
+  description String?
+  logoUrl     String?
+  coverUrl    String?
+  accentColor String       @default("#22d3ee")
+  isActive    Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  tournaments Tournament[]
+  pointEvents PointEvent[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([sortOrder])
+}
+
+model Season {
+  id          String       @id @default(cuid())
+  number      Int          @unique
+  name        String
+  description String?
+  status      SeasonStatus @default(DRAFT)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isCurrent   Boolean      @default(false)
+  tournaments Tournament[]
+  pointEvents PointEvent[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([isCurrent])
+}
+
 model Team {
-  id           String       @id @default(cuid())
+  id           String            @id @default(cuid())
   name         String
   tag          String
   city         String?
@@ -28,17 +70,18 @@ model Team {
   description  String?
   logoUrl      String?
   coverUrl     String?
-  accentColor  String       @default("#22d3ee")
+  accentColor  String            @default("#22d3ee")
   captain      String?
   seed         Int?
   socials      Json?
   players      Player[]
   pointEvents  PointEvent[]
-  homeMatches  Match[]      @relation("TeamA")
-  awayMatches  Match[]      @relation("TeamB")
-  wonMatches   Match[]      @relation("Winner")
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  entries      TournamentEntry[]
+  homeMatches  Match[]           @relation("TeamA")
+  awayMatches  Match[]           @relation("TeamB")
+  wonMatches   Match[]           @relation("Winner")
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 
   @@index([seed])
 }
@@ -65,6 +108,10 @@ model PointEvent {
   amount    Int
   reason    String?
   category  String   @default("AWARD")
+  seasonId  String
+  season    Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  gameId    String?
+  game      Game?    @relation(fields: [gameId], references: [id], onDelete: SetNull)
   teamId    String?
   team      Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   playerId  String?
@@ -73,6 +120,8 @@ model PointEvent {
   match     Match?   @relation("MatchAward", fields: [matchId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
 
+  @@index([seasonId])
+  @@index([gameId])
   @@index([teamId])
   @@index([playerId])
   @@index([createdAt])
@@ -80,6 +129,10 @@ model PointEvent {
 
 model Tournament {
   id            String           @id @default(cuid())
+  seasonId      String
+  season        Season           @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  gameId        String
+  game          Game             @relation(fields: [gameId], references: [id], onDelete: Cascade)
   name          String
   subtitle      String?
   status        TournamentStatus @default(DRAFT)
@@ -88,9 +141,25 @@ model Tournament {
   // bestOf per round, ordered from the final backwards (final, semis, quarters, R16, R32).
   // Default is the classic ladder: BO5 final/semis, BO3 earlier rounds.
   bestOfByDepth String           @default("5,5,3,3,3")
+  entries       TournamentEntry[]
   matches       Match[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
+
+  @@unique([seasonId, gameId])
+  @@index([gameId])
+}
+
+model TournamentEntry {
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teamId       String
+  team         Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  seed         Int
+  createdAt    DateTime   @default(now())
+
+  @@id([tournamentId, teamId])
+  @@unique([tournamentId, seed])
 }
 
 model Match {
@@ -106,7 +175,7 @@ model Match {
   scoreA       Int?
   scoreB       Int?
   winnerId     String?
-  winner       Team?       @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  winner       Team?      @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
   status       MatchStatus @default(SCHEDULED)
   isBye        Boolean      @default(false)
   bestOf       Int          @default(1)

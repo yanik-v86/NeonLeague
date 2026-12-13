@@ -4,7 +4,9 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import {
+  CalendarRange,
   ExternalLink,
+  Gamepad2,
   Gauge,
   GitBranch,
   LogOut,
@@ -24,6 +26,8 @@ const nav = [
   { href: '/admin/players', label: 'Игроки', icon: UserRound },
   { href: '/admin/points', label: 'Баллы и зачёт', icon: Sparkles },
   { href: '/admin/tournament', label: 'Турнир', icon: GitBranch },
+  { href: '/admin/games', label: 'Игры', icon: Gamepad2 },
+  { href: '/admin/seasons', label: 'Сезоны', icon: CalendarRange },
   { href: '/admin/settings', label: 'Настройки', icon: Settings }
 ]
 

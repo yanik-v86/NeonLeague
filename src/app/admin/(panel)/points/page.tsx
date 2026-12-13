@@ -6,6 +6,7 @@ import {
   PointsManager,
   type AdminPointEvent
 } from '@/components/admin/points-manager'
+import { ensureDefaultScope } from '@/lib/catalog'
 import { getLeaderboardData } from '@/lib/leaderboard'
 import { prisma } from '@/lib/prisma'
 
@@ -13,19 +14,22 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Баллы и зачёт' }
 
 export default async function AdminPointsPage() {
-  const [leaderboard, events] = await Promise.all([
-    getLeaderboardData(),
-    prisma.pointEvent.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-      include: {
-        team: { select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true } },
-        player: {
-          select: { id: true, nickname: true, fullName: true, role: true, photoUrl: true }
-        }
-      }
-    })
-  ])
+  await ensureDefaultScope()
+  const leaderboard = await getLeaderboardData()
+  const seasonId = leaderboard.scope.season?.id
+
+  const events = await prisma.pointEvent.findMany({
+    where: seasonId ? { seasonId } : undefined,
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    include: {
+      team: { select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true } },
+      player: {
+        select: { id: true, nickname: true, fullName: true, role: true, photoUrl: true }
+      },
+      game: { select: { id: true, name: true, shortName: true, accentColor: true } }
+    }
+  })
 
   const initialEvents: AdminPointEvent[] = events.map((event) => ({
     id: event.id,
@@ -35,6 +39,7 @@ export default async function AdminPointsPage() {
     createdAt: event.createdAt.toISOString(),
     team: event.team,
     player: event.player,
+    game: event.game,
     matchId: event.matchId
   }))
 
@@ -43,7 +48,7 @@ export default async function AdminPointsPage() {
       <AdminPageHeader
         eyebrow="scoring engine"
         title="Баллы и зачёт"
-        description="Начисляйте баллы командам и игрокам, отменяйте операции и следите за живыми суммами. Каждое изменение сразу отражается на экранах."
+        description="Начисляйте баллы в разрезе сезона и игры, отменяйте операции и следите за живыми суммами. Каждое изменение сразу отражается на экранах."
         actions={
           <>
             <Link href="/admin/players/new" className="btn-ghost">

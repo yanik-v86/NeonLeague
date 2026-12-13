@@ -73,7 +73,39 @@ export const pointSchema = z.object({
     .max(100000)
     .refine((value) => value !== 0, 'Количество баллов не может быть нулевым'),
   reason: optionalText(200),
-  category: z.enum(['AWARD', 'BONUS', 'PENALTY']).default('AWARD')
+  category: z.enum(['AWARD', 'BONUS', 'PENALTY']).default('AWARD'),
+  seasonId: optionalText(60),
+  gameId: optionalText(60)
+})
+
+export const gameSchema = z.object({
+  name: z.string().trim().min(2, 'Название игры: минимум 2 символа').max(60),
+  shortName: optionalText(16),
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'Слаг: минимум 2 символа')
+    .max(40)
+    .regex(/^[a-z0-9-]+$/, 'Слаг: строчные латинские буквы, цифры и дефис'),
+  description: optionalText(1200),
+  logoUrl: imageUrl,
+  coverUrl: imageUrl,
+  accentColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Цвет должен быть в формате #22d3ee')
+    .default('#22d3ee'),
+  isActive: z.boolean().optional().default(true),
+  sortOrder: z.number().int().min(0).max(999).optional().default(0)
+})
+
+export const seasonSchema = z.object({
+  number: z.number().int('Номер сезона — целое число').min(1, 'Номер от 1').max(999),
+  name: z.string().trim().min(2, 'Название сезона: минимум 2 символа').max(80),
+  description: optionalText(600),
+  status: z.enum(['DRAFT', 'LIVE', 'FINISHED']).optional(),
+  startsAt: z.string().trim().max(40).optional().nullable(),
+  endsAt: z.string().trim().max(40).optional().nullable(),
+  isCurrent: z.boolean().optional().default(false)
 })
 
 export const matchSchema = z.object({
@@ -86,7 +118,13 @@ export const matchSchema = z.object({
   teamBId: z.string().trim().max(60).optional().nullable()
 })
 
+export const tournamentEntrySchema = z.object({
+  teamId: z.string().trim().min(1).max(60),
+  seed: z.number().int().min(1).max(32)
+})
+
 export const tournamentSchema = z.object({
+  id: z.string().trim().min(1, 'Турнир не выбран'),
   name: z.string().trim().min(2, 'Название турнира: минимум 2 символа').max(100),
   subtitle: optionalText(200),
   status: z.enum(['DRAFT', 'LIVE', 'FINISHED']).optional(),
@@ -104,7 +142,17 @@ export const tournamentSchema = z.object({
         .refine((value) => [1, 3, 5, 7].includes(value), 'Формат раунда: Bo1, Bo3, Bo5 или Bo7')
     )
     .length(5, 'Нужно 5 форматов: финал, полуфинал, четвертьфинал, 1/8 и 1/16')
-    .optional()
+    .optional(),
+  entries: z.array(tournamentEntrySchema).max(32, 'Максимум 32 участника').optional()
+})
+
+export const createTournamentSchema = z.object({
+  seasonId: z.string().trim().min(1, 'Выберите сезон'),
+  gameId: z.string().trim().min(1, 'Выберите игру')
+})
+
+export const tournamentActionSchema = z.object({
+  tournamentId: z.string().trim().min(1, 'Турнир не выбран')
 })
 
 export const settingsSchema = z.object({
@@ -123,4 +171,7 @@ export type PlayerInput = z.infer<typeof playerSchema>
 export type PointInput = z.infer<typeof pointSchema>
 export type MatchInput = z.infer<typeof matchSchema>
 export type TournamentInput = z.infer<typeof tournamentSchema>
+export type TournamentEntryInput = z.infer<typeof tournamentEntrySchema>
+export type GameInput = z.infer<typeof gameSchema>
+export type SeasonInput = z.infer<typeof seasonSchema>
 export type SettingsInput = z.infer<typeof settingsSchema>

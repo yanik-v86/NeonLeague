@@ -18,6 +18,7 @@ export async function PATCH(request: Request, { params }: Params) {
   try {
     const tournament = await updateMatch(id, parsed.data)
     broadcast('tournament')
+    broadcast('points')
     return NextResponse.json({ tournament })
   } catch (error) {
     if (error instanceof Error) return apiError(error.message, 400)

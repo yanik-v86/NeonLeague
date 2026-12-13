@@ -1,11 +1,13 @@
 import { prisma } from '@/lib/prisma'
-import { getSettings } from '@/lib/settings'
+import { gameSelect, resolveScope, serializeGame, serializeSeason, type ScopeOptions } from '@/lib/catalog'
 import { plural } from '@/lib/utils'
 import type {
   BracketRound,
   MatchStatusValue,
   MatchView,
-  TournamentData
+  SeasonSummary,
+  TournamentData,
+  TournamentPageData
 } from '@/lib/types'
 
 type RoundMeta = { label: string; shortLabel: string }
@@ -45,30 +47,23 @@ export function roundMeta(round: number, totalRounds: number): RoundMeta {
   }
 }
 
-export async function getTournamentData(): Promise<TournamentData | null> {
-  const tournament = await prisma.tournament.findFirst({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      matches: {
-        orderBy: [{ round: 'asc' }, { slot: 'asc' }],
-        include: {
-          teamA: {
-            select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
-          },
-          teamB: {
-            select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
-          },
-          winner: {
-            select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
-          }
-        }
-      }
-    }
-  })
+const teamRef = {
+  id: true,
+  name: true,
+  tag: true,
+  logoUrl: true,
+  accentColor: true
+} as const
 
-  if (!tournament) return null
+function roundLabelTotal(bracketSize: number) {
+  return Math.max(1, Math.round(Math.log2(bracketSize)))
+}
 
-  const totalRounds = Math.max(1, Math.round(Math.log2(tournament.bracketSize)))
+function mapTournament(
+  tournament: Awaited<ReturnType<typeof loadTournament>>,
+  season: SeasonSummary | null
+): TournamentData {
+  const totalRounds = roundLabelTotal(tournament.bracketSize)
   const rounds: BracketRound[] = []
   for (let round = 1; round <= totalRounds; round += 1) {
     const meta = roundMeta(round, totalRounds)
@@ -108,28 +103,129 @@ export async function getTournamentData(): Promise<TournamentData | null> {
     bestOfByDepth: tournament.bestOfByDepth,
     totalRounds,
     rounds,
+    entries: tournament.entries.map((entry) => ({ teamId: entry.teamId, seed: entry.seed })),
     champion: finalMatch?.status === 'FINISHED' ? finalMatch.winner : null,
     finishedAt:
       finalMatch?.status === 'FINISHED' ? finalMatch.updatedAt.toISOString() : null,
+    game: tournament.game ? serializeGame(tournament.game) : null,
+    season,
     updatedAt: tournament.updatedAt.toISOString()
   }
 }
 
-export async function ensureTournament() {
-  const existing = await prisma.tournament.findFirst({
-    orderBy: { createdAt: 'desc' }
-  })
-  if (existing) return existing
-  const settings = await getSettings()
-  return prisma.tournament.create({
-    data: {
-      name: settings.eventName,
-      subtitle: settings.eventTagline,
-      bracketSize: 8,
-      winPoints: 3,
-      bestOfByDepth: DEFAULT_BEST_OF_BY_DEPTH
+function loadTournament(tournamentId: string) {
+  return prisma.tournament.findUniqueOrThrow({
+    where: { id: tournamentId },
+    include: {
+      game: { select: gameSelect },
+      season: { select: { id: true, number: true, name: true, description: true, status: true, startsAt: true, endsAt: true, isCurrent: true } },
+      entries: { orderBy: { seed: 'asc' } },
+      matches: {
+        orderBy: [{ round: 'asc' }, { slot: 'asc' }],
+        include: {
+          teamA: { select: teamRef },
+          teamB: { select: teamRef },
+          winner: { select: teamRef }
+        }
+      }
     }
   })
+}
+
+/**
+ * Resolves the scope, picks the game to display (explicit game, otherwise the
+ * first game that already has a tournament in the season) and loads its bracket.
+ */
+export async function getTournamentPageData(
+  options: ScopeOptions = {}
+): Promise<TournamentPageData> {
+  const scope = await resolveScope(options)
+  const season = scope.season
+  if (!season) return { tournament: null, scope }
+
+  let game = scope.game
+  if (!game) {
+    const tournaments = await prisma.tournament.findMany({
+      where: { seasonId: season.id },
+      select: { game: { select: gameSelect } }
+    })
+    const games = tournaments
+      .map((item) => serializeGame(item.game))
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'ru'))
+    game = games[0] ?? scope.games.find((item) => item.isActive) ?? scope.games[0] ?? null
+  }
+
+  const tournament = game
+    ? await prisma.tournament.findUnique({
+        where: { seasonId_gameId: { seasonId: season.id, gameId: game.id } },
+        include: {
+          game: { select: gameSelect },
+          season: { select: { id: true, number: true, name: true, description: true, status: true, startsAt: true, endsAt: true, isCurrent: true } },
+          entries: { orderBy: { seed: 'asc' } },
+          matches: {
+            orderBy: [{ round: 'asc' }, { slot: 'asc' }],
+            include: {
+              teamA: { select: teamRef },
+              teamB: { select: teamRef },
+              winner: { select: teamRef }
+            }
+          }
+        }
+      })
+    : null
+
+  return {
+    tournament: tournament ? mapTournament(tournament, serializeSeason(tournament.season)) : null,
+    scope: { ...scope, game }
+  }
+}
+
+export async function getTournamentData(
+  options: ScopeOptions = {}
+): Promise<TournamentData | null> {
+  const { tournament } = await getTournamentPageData(options)
+  return tournament
+}
+
+/**
+ * Creates the single tournament of a (season, game) pair. Every team is
+ * pre-entered with its seed so the admin only has to uncheck the absentees.
+ */
+export async function createTournament(seasonId: string, gameId: string) {
+  const [season, game] = await Promise.all([
+    prisma.season.findUnique({ where: { id: seasonId } }),
+    prisma.game.findUnique({ where: { id: gameId } })
+  ])
+  if (!season) throw new Error('Сезон не найден')
+  if (!game) throw new Error('Игра не найдена')
+
+  const existing = await prisma.tournament.findUnique({
+    where: { seasonId_gameId: { seasonId, gameId } },
+    select: { id: true }
+  })
+  if (existing) return loadTournament(existing.id)
+
+  const teams = await prisma.team.findMany({
+    orderBy: [{ seed: 'asc' }, { createdAt: 'asc' }],
+    select: { id: true }
+  })
+
+  const created = await prisma.tournament.create({
+    data: {
+      seasonId,
+      gameId,
+      name: `${game.name} · ${season.name}`,
+      subtitle: 'Плей-офф · путь команд до гранд-финала',
+      bracketSize: Math.min(32, Math.max(2, 2 ** Math.ceil(Math.log2(Math.max(teams.length, 2))))),
+      winPoints: 3,
+      bestOfByDepth: DEFAULT_BEST_OF_BY_DEPTH,
+      entries: {
+        create: teams.map((team, index) => ({ teamId: team.id, seed: index + 1 }))
+      }
+    }
+  })
+
+  return loadTournament(created.id)
 }
 
 /** Standard bracket seed order, e.g. 8 -> [1,8,4,5,2,7,3,6]. */
@@ -157,13 +253,17 @@ export async function generateBracket(tournamentId: string) {
     throw new Error('Размер сетки должен быть 2, 4, 8, 16 или 32 команды')
   }
 
-  const teams = await prisma.team.findMany({
-    orderBy: [{ seed: 'asc' }, { createdAt: 'asc' }]
+  const entries = await prisma.tournamentEntry.findMany({
+    where: { tournamentId },
+    orderBy: { seed: 'asc' },
+    select: { teamId: true, seed: true }
   })
-  if (teams.length < 2) throw new Error('Для сетки нужно минимум 2 команды')
-  if (teams.length > tournament.bracketSize) {
+  if (entries.length < 2) {
+    throw new Error('Для сетки нужно минимум 2 команды. Отметьте участников турнира.')
+  }
+  if (entries.length > tournament.bracketSize) {
     throw new Error(
-      `Команд больше, чем слотов в сетке (${teams.length} из ${tournament.bracketSize}). Увеличьте размер сетки.`
+      `Участников больше, чем слотов в сетке (${entries.length} из ${tournament.bracketSize}). Увеличьте размер сетки или уберите команды.`
     )
   }
 
@@ -171,27 +271,22 @@ export async function generateBracket(tournamentId: string) {
   const order = seedOrder(size)
   const totalRounds = Math.round(Math.log2(size))
 
-  // Place teams by their explicit tournament seed. Seeds may have holes after
-  // teams are removed, so unseeded / out-of-range teams fill the free slots.
-  const seedMap = new Map<number, (typeof teams)[number]>()
-  const unseeded: typeof teams = []
-  for (const team of teams) {
-    if (
-      typeof team.seed === 'number' &&
-      team.seed >= 1 &&
-      team.seed <= size &&
-      !seedMap.has(team.seed)
-    ) {
-      seedMap.set(team.seed, team)
+  // Players are placed by the seed of their tournament entry. Seeds may have
+  // holes, so entries that do not fit a slot fill the free ones in order.
+  const seedMap = new Map<number, { teamId: string }>()
+  const unseeded: { teamId: string }[] = []
+  for (const entry of entries) {
+    if (entry.seed >= 1 && entry.seed <= size && !seedMap.has(entry.seed)) {
+      seedMap.set(entry.seed, { teamId: entry.teamId })
     } else {
-      unseeded.push(team)
+      unseeded.push({ teamId: entry.teamId })
     }
   }
   let fill = 1
-  for (const team of unseeded) {
+  for (const entry of unseeded) {
     while (seedMap.has(fill)) fill += 1
     if (fill > size) break
-    seedMap.set(fill, team)
+    seedMap.set(fill, entry)
     fill += 1
   }
 
@@ -214,8 +309,8 @@ export async function generateBracket(tournamentId: string) {
           tournamentId,
           round,
           slot,
-          teamAId: first?.id,
-          teamBId: second?.id,
+          teamAId: first?.teamId,
+          teamBId: second?.teamId,
           bestOf: bestOfForRound(tournament.bestOfByDepth, round, totalRounds)
         })
       } else {
@@ -439,6 +534,8 @@ export async function recomputeBracket(tournamentId: string) {
           amount: tournament.winPoints,
           category: 'MATCH',
           reason: `Победа · ${meta.label}`,
+          seasonId: tournament.seasonId,
+          gameId: tournament.gameId,
           teamId: match.winnerId,
           playerId: null
         }
@@ -584,7 +681,10 @@ export async function updateMatch(matchId: string, input: MatchUpdateInput) {
   }
 
   await recomputeBracket(match.tournamentId)
-  return getTournamentData()
+  return getTournamentData({
+    seasonId: match.tournament.seasonId,
+    gameId: match.tournament.gameId
+  })
 }
 
 export async function resetBracket(tournamentId: string) {

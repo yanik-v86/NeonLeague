@@ -1,11 +1,13 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import {
   AlertTriangle,
   Check,
+  Gamepad2,
   GitBranch,
   Loader2,
   RefreshCcw,
@@ -13,11 +15,13 @@ import {
   Shield,
   Sparkles,
   Trophy,
+  Users,
   X
 } from 'lucide-react'
 import { AdminCard } from '@/components/admin/page-header'
+import { ScopeSwitcher } from '@/components/scope-switcher'
 import { TeamLogo } from '@/components/team-logo'
-import type { MatchView, TournamentData } from '@/lib/types'
+import type { MatchView, ScopeSelection, TournamentData } from '@/lib/types'
 import { cn, fmtDate, fmtNumber, hexToRgba, plural } from '@/lib/utils'
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
@@ -326,22 +330,28 @@ function MatchEditor({
 
 export function TournamentManager({
   initialTournament,
+  scope: initialScope,
   teams
 }: {
   initialTournament: TournamentData | null
+  scope: ScopeSelection
   teams: TournamentTeam[]
 }) {
   const router = useRouter()
-  const { data, mutate } = useSWR<{ tournament: TournamentData | null }>(
-    '/api/public/tournament',
+  const key = `/api/public/tournament?season=${
+    initialScope.season?.id ?? ''
+  }&game=${initialScope.game?.id ?? ''}`
+  const { data, mutate } = useSWR<{ tournament: TournamentData | null; scope: ScopeSelection }>(
+    key,
     fetcher,
     {
-      fallbackData: { tournament: initialTournament },
+      fallbackData: { tournament: initialTournament, scope: initialScope },
       refreshInterval: 20000,
       keepPreviousData: true
     }
   )
   const tournament = data?.tournament ?? null
+  const scope = initialScope
 
   const [name, setName] = useState(tournament?.name || 'PLAYOFFS')
   const [subtitle, setSubtitle] = useState(tournament?.subtitle || '')
@@ -349,12 +359,29 @@ export function TournamentManager({
   const [bracketSize, setBracketSize] = useState(String(tournament?.bracketSize || 8))
   const [winPoints, setWinPoints] = useState(String(tournament?.winPoints ?? 3))
   const [formats, setFormats] = useState<number[]>(parseFormats(tournament?.bestOfByDepth))
+  const [entryIds, setEntryIds] = useState<string[]>(
+    tournament?.entries.map((entry) => entry.teamId) ?? []
+  )
+  const [creating, setCreating] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(
     null
   )
+
+  // A newly created or switched tournament replaces the form state.
+  useEffect(() => {
+    if (!tournament) return
+    setName(tournament.name)
+    setSubtitle(tournament.subtitle || '')
+    setStatus(tournament.status)
+    setBracketSize(String(tournament.bracketSize))
+    setWinPoints(String(tournament.winPoints))
+    setFormats(parseFormats(tournament.bestOfByDepth))
+    setEntryIds(tournament.entries.map((entry) => entry.teamId))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tournament?.id])
 
   const matches = tournament?.rounds.flatMap((round) => round.matches) ?? []
   const realMatches = matches.filter((match) => !match.isBye)
@@ -368,8 +395,56 @@ export function TournamentManager({
     preset.values.every((value, index) => value === formats[index])
   )
 
+  const initialEntries = tournament?.entries.map((entry) => entry.teamId) ?? []
+  const entriesChanged =
+    entryIds.length !== initialEntries.length ||
+    entryIds.some((id, index) => initialEntries[index] !== id)
+
+  const toggleEntry = (teamId: string) => {
+    setEntryIds((current) =>
+      current.includes(teamId)
+        ? current.filter((id) => id !== teamId)
+        : [...current, teamId]
+    )
+  }
+
+  const create = async () => {
+    if (!scope.season || !scope.game) return
+    setCreating(true)
+    setMessage(null)
+    try {
+      const response = await fetch('/api/admin/tournament', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seasonId: scope.season.id, gameId: scope.game.id })
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setMessage({ type: 'error', text: payload.error || 'Не удалось создать турнир' })
+        return
+      }
+      setMessage({ type: 'ok', text: 'Турнир создан. Проверьте участников и сетку.' })
+      await mutate()
+      router.refresh()
+    } catch {
+      setMessage({ type: 'error', text: 'Сервер недоступен' })
+    } finally {
+      setCreating(false)
+    }
+  }
+
   const saveSettings = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (!tournament) return
+    if (
+      entriesChanged &&
+      hasMatches &&
+      !window.confirm(
+        'Состав участников изменился. Сетка, счёт и автоматические баллы будут сброшены и её нужно будет сформировать заново. Продолжить?'
+      )
+    ) {
+      return
+    }
     setSavingSettings(true)
     setMessage(null)
     try {
@@ -377,12 +452,14 @@ export function TournamentManager({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: tournament.id,
           name,
           subtitle: subtitle || null,
           status,
           bracketSize: Number(bracketSize),
           winPoints: Number(winPoints),
-          bestOfByDepth: formats
+          bestOfByDepth: formats,
+          entries: entryIds.map((teamId, index) => ({ teamId, seed: index + 1 }))
         })
       })
       const payload = await response.json().catch(() => ({}))
@@ -401,6 +478,7 @@ export function TournamentManager({
   }
 
   const generate = async () => {
+    if (!tournament) return
     if (
       hasMatches &&
       !window.confirm(
@@ -409,10 +487,18 @@ export function TournamentManager({
     ) {
       return
     }
+    if (entryIds.length < 2) {
+      setMessage({ type: 'error', text: 'Отметьте минимум 2 команды-участника' })
+      return
+    }
     setGenerating(true)
     setMessage(null)
     try {
-      const response = await fetch('/api/admin/tournament/generate', { method: 'POST' })
+      const response = await fetch('/api/admin/tournament/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tournamentId: tournament.id })
+      })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok) {
         setMessage({ type: 'error', text: payload.error || 'Не удалось сформировать сетку' })
@@ -429,7 +515,7 @@ export function TournamentManager({
   }
 
   const reset = async () => {
-    if (!hasMatches) return
+    if (!tournament || !hasMatches) return
     if (
       !window.confirm(
         'Сбросить сетку? Все матчи и автоматические баллы за победы будут удалены.'
@@ -440,7 +526,11 @@ export function TournamentManager({
     setResetting(true)
     setMessage(null)
     try {
-      const response = await fetch('/api/admin/tournament/reset', { method: 'POST' })
+      const response = await fetch('/api/admin/tournament/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tournamentId: tournament.id })
+      })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok) {
         setMessage({ type: 'error', text: payload.error || 'Не удалось сбросить сетку' })
@@ -461,8 +551,75 @@ export function TournamentManager({
     router.refresh()
   }
 
+  const scopeBar = (
+    <div className="flex flex-col gap-3 border border-white/[0.07] bg-abyss/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+        <Gamepad2 className="h-4 w-4 text-cyan/80" />
+        {scope.game ? (
+          <span>
+            {scope.game.name} · {scope.season?.name ?? 'сезон'}
+          </span>
+        ) : (
+          <span>Игра не выбрана</span>
+        )}
+      </div>
+      <ScopeSwitcher scope={scope} basePath="/admin/tournament" includeInactive />
+    </div>
+  )
+
+  if (!tournament) {
+    return (
+      <div className="space-y-5">
+        {scopeBar}
+        <AdminCard>
+          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <Gamepad2 className="h-9 w-9 text-cyan/70" />
+            <p className="font-display text-sm uppercase tracking-[0.14em] text-slate-300">
+              Турнир для этой игры ещё не создан
+            </p>
+            <p className="max-w-md text-sm text-slate-400">
+              Создайте турнир для пары «сезон × игра», проверьте состав участников и
+              сформируйте сетку. На один сезон у игры приходится один турнир.
+            </p>
+            {scope.season && scope.game ? (
+              <button
+                type="button"
+                onClick={create}
+                className="btn-primary mt-1"
+                disabled={creating}
+              >
+                {creating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <GitBranch className="h-3.5 w-3.5" />
+                )}
+                Создать турнир
+              </button>
+            ) : (
+              <Link href="/admin/games" className="btn-primary mt-1">
+                Добавить игру
+              </Link>
+            )}
+            {message && (
+              <p
+                className={cn(
+                  'text-xs',
+                  message.type === 'ok' ? 'text-cyan' : 'text-rose-300'
+                )}
+              >
+                {message.text}
+              </p>
+            )}
+          </div>
+        </AdminCard>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-5">
+      {scopeBar}
+
       <div className="grid gap-5 xl:grid-cols-12">
         <AdminCard
           title="Параметры турнира"
@@ -641,7 +798,7 @@ export function TournamentManager({
               </button>
             </div>
             <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-slate-400">
-              {teams.length} команд · сетка {bracketSize} · победа +{winPoints} б. ·{' '}
+              {entryIds.length} участников · сетка {bracketSize} · победа +{winPoints} б. ·{' '}
               {activePreset?.label ?? 'свой набор'}
             </p>
           </form>
@@ -650,7 +807,7 @@ export function TournamentManager({
         <div className="space-y-5 xl:col-span-7">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Команд', value: fmtNumber(teams.length), color: '#22d3ee' },
+              { label: 'Команд', value: fmtNumber(entryIds.length), color: '#22d3ee' },
               { label: 'Матчей', value: `${finished}/${realMatches.length}`, color: '#a3e635' },
               { label: 'Прогресс', value: `${progress}%`, color: '#e879f9' },
               {
@@ -745,6 +902,75 @@ export function TournamentManager({
         </div>
       </div>
 
+      <AdminCard
+        title="Участники турнира"
+        description="Только отмеченные команды попадают в сетку. Порядок выбора задаёт посев."
+      >
+        <div className="p-4">
+          {teams.length ? (
+            <div className="flex flex-wrap gap-1.5">
+              {teams.map((team) => {
+                const index = entryIds.indexOf(team.id)
+                const selected = index >= 0
+                return (
+                  <button
+                    key={team.id}
+                    type="button"
+                    onClick={() => toggleEntry(team.id)}
+                    className={cn(
+                      'inline-flex items-center gap-2 border px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition',
+                      selected
+                        ? 'border-cyan/35 bg-cyan/[0.07] text-cyan'
+                        : 'border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/25 hover:text-slate-200'
+                    )}
+                  >
+                    {selected ? (
+                      <span className="w-4 text-center font-bold tabular-nums">
+                        {index + 1}
+                      </span>
+                    ) : (
+                      <span className="h-3 w-3 border border-current opacity-40" />
+                    )}
+                    <TeamLogo
+                      name={team.name}
+                      tag={team.tag}
+                      logoUrl={team.logoUrl}
+                      accentColor={team.accentColor}
+                      className="h-5 w-5 rounded-[2px]"
+                    />
+                    {team.tag}
+                    {selected ? (
+                      <X className="h-3 w-3" />
+                    ) : (
+                      <Check className="h-3 w-3 opacity-40" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="py-4 text-center text-sm text-slate-400">
+              В лиге пока нет команд. Добавьте их в разделе «Команды».
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+            <span>
+              выбрано {entryIds.length} из {bracketSize} слотов ·{' '}
+              {plural(entryIds.length, 'команда', 'команды', 'команд')}
+            </span>
+            <span>порядок выбора = посев</span>
+          </div>
+
+          {entryIds.length > Number(bracketSize) && (
+            <p className="mt-2 text-xs text-rose-300">
+              Участников больше, чем слотов в сетке. Увеличьте размер сетки или снимите
+              лишние команды.
+            </p>
+          )}
+        </div>
+      </AdminCard>
+
       {tournament && hasMatches ? (
         <div className="space-y-5">
           {tournament.rounds.map((round) => (
@@ -775,14 +1001,14 @@ export function TournamentManager({
               Сетка не сформирована
             </p>
             <p className="max-w-md text-sm text-slate-400">
-              Проверьте размер сетки и количество команд, затем нажмите
+              Проверьте состав участников и размер сетки, затем нажмите
               «Сформировать сетку». Команды распределятся по посеву.
             </p>
             <button
               type="button"
               onClick={generate}
               className="btn-primary mt-1"
-              disabled={generating || teams.length < 2}
+              disabled={generating || entryIds.length < 2}
             >
               {generating ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -791,8 +1017,10 @@ export function TournamentManager({
               )}
               Сформировать сетку
             </button>
-            {teams.length < 2 && (
-              <p className="text-xs text-amber-300/80">Нужно минимум 2 команды.</p>
+            {entryIds.length < 2 && (
+              <p className="text-xs text-amber-300/80">
+                Отметьте минимум 2 команды-участника.
+              </p>
             )}
           </div>
         </AdminCard>
