@@ -695,7 +695,7 @@ function LiveFeed({ events }: { events: PointEventView[] }) {
     return (
       <div className="panel flex items-center gap-3 px-5 py-4 text-sm text-slate-400">
         <Radio className="h-4 w-4 text-cyan/80" />
-        Пока нет начислений. Как только администратор добавит баллы, они появятся здесь.
+        Пока нет начислений — лента оживёт, как только будут объявлены первые результаты.
       </div>
     )
   }
@@ -1049,15 +1049,11 @@ function EmptyState() {
     <div className="panel flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
       <Trophy className="h-8 w-8 text-cyan/75" />
       <p className="font-display text-sm uppercase tracking-[0.16em] text-slate-300">
-        Данные ещё не добавлены
+        Регистрация на турнир
       </p>
       <p className="max-w-md text-sm text-slate-400">
-        Создайте команды и начислите баллы в панели администратора — таблица обновится
-        мгновенно.
+        Приём заявок ещё идёт — таблица заполнится, как только будут объявлены участники.
       </p>
-      <Link href="/admin" className="btn-primary mt-2">
-        Открыть админ-панель
-      </Link>
     </div>
   )
 }
