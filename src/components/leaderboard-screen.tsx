@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type TransitionEvent } from 'react'
 import useSWR from 'swr'
 import {
   CalendarDays,
@@ -33,6 +33,156 @@ const fetcher = (url: string) => fetch(url).then((response) => response.json())
 
 type Tab = 'teams' | 'players'
 
+// Slider timing: the strip runs almost back-to-back for the first second in a
+// real blur of cards, then the pause and the slide itself ease into the regular
+// cadence along a quadratic curve, so the braking starts gently right after the
+// fast phase.
+const PODIUM_ROTATE_MS = 3000
+const PODIUM_SLIDE_MS = 650
+const PODIUM_FAST_SLIDE_MS = 90
+const PODIUM_FAST_PAUSE_MS = 0
+const PODIUM_FAST_HOLD_MS = 1000
+const PODIUM_BRAKE_MS = 5000
+
+function podiumPace(elapsed: number) {
+  const u = Math.min(Math.max((elapsed - PODIUM_FAST_HOLD_MS) / PODIUM_BRAKE_MS, 0), 1)
+  const progress = u * u
+  return {
+    pause: Math.round(PODIUM_FAST_PAUSE_MS + (PODIUM_ROTATE_MS - PODIUM_FAST_PAUSE_MS) * progress),
+    duration: Math.round(
+      PODIUM_FAST_SLIDE_MS + (PODIUM_SLIDE_MS - PODIUM_FAST_SLIDE_MS) * progress
+    )
+  }
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const next = [...items]
+  for (let index = next.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1))
+    ;[next[index], next[swap]] = [next[swap], next[index]]
+  }
+  return next
+}
+
+type SliderState = {
+  visible: string[]
+  queue: string[]
+}
+
+type PodiumSlider<T> = {
+  slides: T[]
+  offset: number
+  count: number
+  instant: boolean
+  duration: number
+  onTransitionEnd: (event: TransitionEvent<HTMLDivElement>) => void
+}
+
+// One card visible on small screens, three on desktop. The track keeps a copy
+// of the next card just outside the viewport so the whole strip can glide by.
+function usePodiumCount() {
+  const [count, setCount] = useState(3)
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)')
+    const apply = () => setCount(query.matches ? 3 : 1)
+    apply()
+    query.addEventListener('change', apply)
+    return () => query.removeEventListener('change', apply)
+  }, [])
+
+  return count
+}
+
+// While no points have been awarded yet the podium is a real carousel: the
+// whole strip shifts right-to-left by exactly one card, then loops seamlessly.
+function usePodiumSlider<T extends { id: string }>(
+  items: T[],
+  enabled: boolean
+): PodiumSlider<T> {
+  const count = usePodiumCount()
+  const signature = items.map((item) => item.id).join('|')
+  const [state, setState] = useState<SliderState>(() => ({
+    visible: items.slice(0, 3).map((item) => item.id),
+    queue: items.slice(3).map((item) => item.id)
+  }))
+  const [offset, setOffset] = useState(0)
+  const [instant, setInstant] = useState(true)
+  const [duration, setDuration] = useState(PODIUM_SLIDE_MS)
+  const introAt = useRef(0)
+
+  const commit = () => {
+    setState((current) => {
+      if (!current.visible.length || !current.queue.length) return current
+      const incoming = current.queue[0]
+      const outgoing = current.visible[0]
+      return {
+        visible: [...current.visible.slice(1), incoming],
+        queue: [...current.queue.slice(1), outgoing]
+      }
+    })
+    setInstant(true)
+    setOffset(0)
+    // Re-enable the transition only after the silent rewind has been painted.
+    requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
+  }
+
+  useEffect(() => {
+    if (!enabled) return
+    const shuffled = shuffle(items.map((item) => item.id))
+    setState({
+      visible: shuffled.slice(0, count),
+      queue: shuffled.slice(count)
+    })
+    introAt.current = performance.now()
+    setDuration(PODIUM_FAST_SLIDE_MS)
+    setInstant(true)
+    setOffset(0)
+    const frame = requestAnimationFrame(() => setInstant(false))
+    return () => cancelAnimationFrame(frame)
+    // `signature` captures the roster; `items` identity changes on every poll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, signature, count])
+
+  useEffect(() => {
+    // Wait for the silent rewind to be painted before pacing the next slide,
+    // so even a near-zero pause can never race the transition re-enable.
+    if (!enabled || instant || offset !== 0 || !state.visible.length || !state.queue.length) return
+    const pace = podiumPace(performance.now() - introAt.current)
+    setDuration(pace.duration)
+    const timer = window.setTimeout(() => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) commit()
+      else setOffset(1)
+    }, pace.pause)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, instant, offset, state])
+
+  // Safety net in case `transitionend` never arrives (hidden tab, etc.).
+  useEffect(() => {
+    if (offset !== 1) return
+    const timer = window.setTimeout(commit, duration + 250)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offset, duration])
+
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const ids = state.queue.length ? [...state.visible, state.queue[0]] : state.visible
+  const slides = ids.map((id) => byId.get(id)).filter((item): item is T => Boolean(item))
+
+  return {
+    slides,
+    offset: enabled ? offset : 0,
+    count,
+    instant: enabled && instant,
+    duration,
+    onTransitionEnd: (event) => {
+      if (event.target !== event.currentTarget || event.propertyName !== 'transform') return
+      if (offset === 1) commit()
+    }
+  }
+}
+
 function PodiumCard({
   rank,
   title,
@@ -43,7 +193,9 @@ function PodiumCard({
   accent,
   image,
   href,
-  featured
+  featured,
+  badge,
+  uniform
 }: {
   rank: number
   title: string
@@ -55,12 +207,14 @@ function PodiumCard({
   image: ReactNode
   href?: string
   featured?: boolean
+  badge?: string
+  uniform?: boolean
 }) {
   const content = (
     <div
       className={cn(
         'group relative flex h-full flex-col overflow-hidden border bg-gradient-to-b from-white/[0.04] to-transparent p-5 transition-all duration-300 hover:-translate-y-1 sm:p-6',
-        featured ? 'md:py-8' : 'md:mt-8'
+        !uniform && (featured ? 'md:py-8' : 'md:mt-8')
       )}
       style={
         {
@@ -91,14 +245,16 @@ function PodiumCard({
           }}
         >
           {featured ? <Crown className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
-          {featured ? 'CHAMPION' : `RANK ${String(rank).padStart(2, '0')}`}
+          {badge ?? (featured ? 'CHAMPION' : `RANK ${String(rank).padStart(2, '0')}`)}
         </span>
-        <span
-          className="font-display text-4xl font-black leading-none opacity-15"
-          style={{ color: accent }}
-        >
-          {String(rank).padStart(2, '0')}
-        </span>
+        {!uniform && (
+          <span
+            className="font-display text-4xl font-black leading-none opacity-15"
+            style={{ color: accent }}
+          >
+            {String(rank).padStart(2, '0')}
+          </span>
+        )}
       </div>
 
       <div className="relative mt-5 flex justify-center">
@@ -113,11 +269,15 @@ function PodiumCard({
         <h3 className="font-display text-base font-bold uppercase tracking-[0.08em] text-white sm:text-lg">
           {title}
         </h3>
-        {subtitle && (
+        {uniform ? (
+          <p className="mx-auto mt-1 min-h-[2.5rem] max-w-[26ch] font-sans text-sm leading-snug text-slate-400 line-clamp-2">
+            {subtitle || '\u00A0'}
+          </p>
+        ) : subtitle ? (
           <p className="mx-auto mt-1 max-w-[26ch] font-sans text-sm leading-snug text-slate-400 line-clamp-2">
             {subtitle}
           </p>
-        )}
+        ) : null}
         <div className="mt-3 flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
           {meta}
         </div>
@@ -161,107 +321,228 @@ function PodiumCard({
   return content
 }
 
-function TeamPodium({ teams }: { teams: TeamStanding[] }) {
-  if (!teams.length) return null
+function TeamPodiumCard({
+  team,
+  rank,
+  featured,
+  uniform,
+  badge
+}: {
+  team: TeamStanding
+  rank: number
+  featured: boolean
+  uniform?: boolean
+  badge?: string
+}) {
   return (
-    <div className="grid gap-4 md:grid-cols-3 md:items-end">
-      {teams.slice(0, 3).map((team, index) => (
-        <div
-          key={team.id}
-          className={cn(
-            index === 0 && 'order-1 md:order-2',
-            index === 1 && 'order-2 md:order-1',
-            index === 2 && 'order-3 md:order-3'
+    <PodiumCard
+      rank={rank}
+      badge={badge}
+      title={team.name}
+      subtitle={team.motto}
+      accent={team.accentColor}
+      points={team.total}
+      gain={team.gain}
+      featured={featured}
+      uniform={uniform}
+      href={`/teams#${team.id}`}
+      image={
+        <TeamLogo
+          name={team.name}
+          tag={team.tag}
+          logoUrl={team.logoUrl}
+          accentColor={team.accentColor}
+          className="relative h-24 w-24 rounded-md sm:h-28 sm:w-28"
+        />
+      }
+      meta={
+        <>
+          <span className="text-cyan/80">{team.tag}</span>
+          <span className="h-3 w-px bg-white/10" />
+          <span>{team.playerCount} игрока</span>
+          {team.city && (
+            <>
+              <span className="h-3 w-px bg-white/10" />
+              <span className="normal-case tracking-normal text-slate-400">{team.city}</span>
+            </>
           )}
-        >
-          <PodiumCard
-            rank={team.rank}
-            title={team.name}
-            subtitle={team.motto}
-            accent={team.accentColor}
-            points={team.total}
-            gain={team.gain}
-            featured={index === 0}
-            href={`/teams#${team.id}`}
-            image={
-              <TeamLogo
-                name={team.name}
-                tag={team.tag}
-                logoUrl={team.logoUrl}
-                accentColor={team.accentColor}
-                className="relative h-24 w-24 rounded-md sm:h-28 sm:w-28"
+        </>
+      }
+    />
+  )
+}
+
+function TeamPodium({ teams, slider }: { teams: TeamStanding[]; slider?: boolean }) {
+  const carousel = usePodiumSlider(teams, Boolean(slider))
+  if (!teams.length) return null
+
+  if (!slider) {
+    return (
+      <div className="grid gap-4 md:grid-cols-3 md:items-end">
+        {teams.slice(0, 3).map((team, index) => (
+          <div
+            key={team.id}
+            className={cn(
+              index === 0 && 'order-1 md:order-2',
+              index === 1 && 'order-2 md:order-1',
+              index === 2 && 'order-3 md:order-3'
+            )}
+          >
+            <TeamPodiumCard team={team} rank={team.rank} featured={index === 0} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  const center = Math.floor(carousel.count / 2)
+
+  return (
+    <div className="relative overflow-hidden py-6">
+      <div
+        className={cn(
+          'podium-track',
+          carousel.offset === 1 && 'podium-track--next',
+          carousel.instant && 'podium-track-instant'
+        )}
+        style={{ '--podium-duration': `${carousel.duration}ms` } as CSSProperties}
+        onTransitionEnd={carousel.onTransitionEnd}
+      >
+        {carousel.slides.map((team, index) => {
+          const slot = index - carousel.offset
+          const featured = slot === center
+          const rank = ((slot % carousel.count) + carousel.count) % carousel.count + 1
+          return (
+            <div
+              key={team.id}
+              className={cn('podium-slide', featured && 'podium-slide--center')}
+            >
+              <TeamPodiumCard
+                team={team}
+                rank={rank}
+                featured={featured}
+                uniform
+                badge="PICK"
               />
-            }
-            meta={
-              <>
-                <span className="text-cyan/80">{team.tag}</span>
-                <span className="h-3 w-px bg-white/10" />
-                <span>{team.playerCount} игрока</span>
-                {team.city && (
-                  <>
-                    <span className="h-3 w-px bg-white/10" />
-                    <span className="normal-case tracking-normal text-slate-400">{team.city}</span>
-                  </>
-                )}
-              </>
-            }
-          />
-        </div>
-      ))}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
-function PlayerPodium({ players }: { players: PlayerStanding[] }) {
-  if (!players.length) return null
+function PlayerPodiumCard({
+  player,
+  rank,
+  featured,
+  uniform,
+  badge
+}: {
+  player: PlayerStanding
+  rank: number
+  featured: boolean
+  uniform?: boolean
+  badge?: string
+}) {
+  const accent = player.team?.accentColor || '#22d3ee'
   return (
-    <div className="grid gap-4 md:grid-cols-3 md:items-end">
-      {players.slice(0, 3).map((player, index) => (
-        <div
-          key={player.id}
-          className={cn(
-            index === 0 && 'order-1 md:order-2',
-            index === 1 && 'order-2 md:order-1',
-            index === 2 && 'order-3 md:order-3'
+    <PodiumCard
+      rank={rank}
+      badge={badge}
+      title={player.nickname}
+      subtitle={player.fullName}
+      accent={accent}
+      points={player.total}
+      gain={player.gain}
+      featured={featured}
+      uniform={uniform}
+      image={
+        <PlayerAvatar
+          name={player.nickname}
+          photoUrl={player.photoUrl}
+          accentColor={player.team?.accentColor}
+          className="relative h-24 w-24 sm:h-28 sm:w-28"
+        />
+      }
+      meta={
+        <>
+          {player.team ? (
+            <>
+              <span className="text-cyan/80">{player.team.tag}</span>
+              <span className="h-3 w-px bg-white/10" />
+            </>
+          ) : (
+            <>
+              <span>FREE AGENT</span>
+              <span className="h-3 w-px bg-white/10" />
+            </>
           )}
-        >
-          <PodiumCard
-            rank={player.rank}
-            title={player.nickname}
-            subtitle={player.fullName}
-            accent={player.team?.accentColor || '#22d3ee'}
-            points={player.total}
-            gain={player.gain}
-            featured={index === 0}
-            image={
-              <PlayerAvatar
-                name={player.nickname}
-                photoUrl={player.photoUrl}
-                accentColor={player.team?.accentColor}
-                className="relative h-24 w-24 sm:h-28 sm:w-28"
+          <span className="normal-case tracking-normal text-slate-400">
+            {player.role || 'Игрок'}
+          </span>
+        </>
+      }
+    />
+  )
+}
+
+function PlayerPodium({ players, slider }: { players: PlayerStanding[]; slider?: boolean }) {
+  const carousel = usePodiumSlider(players, Boolean(slider))
+  if (!players.length) return null
+
+  if (!slider) {
+    return (
+      <div className="grid gap-4 md:grid-cols-3 md:items-end">
+        {players.slice(0, 3).map((player, index) => (
+          <div
+            key={player.id}
+            className={cn(
+              index === 0 && 'order-1 md:order-2',
+              index === 1 && 'order-2 md:order-1',
+              index === 2 && 'order-3 md:order-3'
+            )}
+          >
+            <PlayerPodiumCard player={player} rank={player.rank} featured={index === 0} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  const center = Math.floor(carousel.count / 2)
+
+  return (
+    <div className="relative overflow-hidden py-6">
+      <div
+        className={cn(
+          'podium-track',
+          carousel.offset === 1 && 'podium-track--next',
+          carousel.instant && 'podium-track-instant'
+        )}
+        style={{ '--podium-duration': `${carousel.duration}ms` } as CSSProperties}
+        onTransitionEnd={carousel.onTransitionEnd}
+      >
+        {carousel.slides.map((player, index) => {
+          const slot = index - carousel.offset
+          const featured = slot === center
+          const rank = ((slot % carousel.count) + carousel.count) % carousel.count + 1
+          return (
+            <div
+              key={player.id}
+              className={cn('podium-slide', featured && 'podium-slide--center')}
+            >
+              <PlayerPodiumCard
+                player={player}
+                rank={rank}
+                featured={featured}
+                uniform
+                badge="PICK"
               />
-            }
-            meta={
-              <>
-                {player.team ? (
-                  <>
-                    <span className="text-cyan/80">{player.team.tag}</span>
-                    <span className="h-3 w-px bg-white/10" />
-                  </>
-                ) : (
-                  <>
-                    <span>FREE AGENT</span>
-                    <span className="h-3 w-px bg-white/10" />
-                  </>
-                )}
-                <span className="normal-case tracking-normal text-slate-400">
-                  {player.role || 'Игрок'}
-                </span>
-              </>
-            }
-          />
-        </div>
-      ))}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -540,6 +821,8 @@ export function LeaderboardScreen({
 
   const topScore = data.stats.topTeamScore
   const topPlayerScore = data.players[0]?.total ?? 0
+  const waitingTeams = data.teams.length > 0 && data.teams.every((team) => team.total === 0)
+  const waitingPlayers = data.players.length > 0 && data.players.every((player) => player.total === 0)
   const visibleTeams = data.teams.slice(3)
   const visiblePlayers = data.players.slice(3)
   const updated = lastEventAt || data.updatedAt
@@ -650,19 +933,23 @@ export function LeaderboardScreen({
           </div>
           <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
             {tab === 'teams'
-              ? `${data.teams.length} команд · командный зачёт`
-              : `${data.players.length} игроков · личный зачёт`}
+              ? waitingTeams
+                ? `${data.teams.length} команд · баллы ещё не начислены`
+                : `${data.teams.length} команд · командный зачёт`
+              : waitingPlayers
+                ? `${data.players.length} игроков · баллы ещё не начислены`
+                : `${data.players.length} игроков · личный зачёт`}
           </div>
         </div>
 
         {tab === 'teams' ? (
           data.teams.length ? (
-            <TeamPodium teams={data.teams} />
+            <TeamPodium teams={data.teams} slider={waitingTeams} />
           ) : (
             <EmptyState />
           )
         ) : data.players.length ? (
-          <PlayerPodium players={data.players} />
+          <PlayerPodium players={data.players} slider={waitingPlayers} />
         ) : (
           <EmptyState />
         )}
@@ -714,7 +1001,11 @@ export function LeaderboardScreen({
 
           <div className="scrollbar-thin max-h-[52vh] overflow-y-auto">
             {tab === 'teams' ? (
-              visibleTeams.length ? (
+              waitingTeams ? (
+                <div className="px-5 py-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                  Баллы ещё не начислены · все команды на пьедестале
+                </div>
+              ) : visibleTeams.length ? (
                 visibleTeams.map((team) => (
                   <TeamRow key={team.id} team={team} topScore={topScore} />
                 ))
@@ -723,6 +1014,10 @@ export function LeaderboardScreen({
                   Все команды на пьедестале
                 </div>
               )
+            ) : waitingPlayers ? (
+              <div className="px-5 py-8 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                Баллы ещё не начислены · все игроки на пьедестале
+              </div>
             ) : visiblePlayers.length ? (
               visiblePlayers.map((player) => (
                 <PlayerRow key={player.id} player={player} topScore={topPlayerScore} />
