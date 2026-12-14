@@ -33,15 +33,15 @@ const fetcher = (url: string) => fetch(url).then((response) => response.json())
 
 type Tab = 'teams' | 'players'
 
-// Slider timing: the strip runs almost back-to-back for the first second in a
-// real blur of cards, then the pause and the slide itself ease into the regular
-// cadence along a quadratic curve, so the braking starts gently right after the
-// fast phase.
+// Slider timing: the strip runs almost back-to-back for the first half second
+// in a real blur of cards, then the pause and the slide itself ease into the
+// regular cadence along a quadratic curve, so the braking starts gently right
+// after the fast phase.
 const PODIUM_ROTATE_MS = 3000
 const PODIUM_SLIDE_MS = 650
 const PODIUM_FAST_SLIDE_MS = 90
 const PODIUM_FAST_PAUSE_MS = 0
-const PODIUM_FAST_HOLD_MS = 1000
+const PODIUM_FAST_HOLD_MS = 500
 const PODIUM_BRAKE_MS = 5000
 
 function podiumPace(elapsed: number) {
@@ -928,7 +928,13 @@ export function LeaderboardScreen({
           <div>
             <div className="eyebrow">top tier // пьедестал</div>
             <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-[0.14em] text-slate-200 sm:text-xl">
-              {tab === 'teams' ? 'Сильнейшие команды' : 'Сильнейшие игроки'}
+              {tab === 'teams'
+                ? waitingTeams
+                  ? 'Команды'
+                  : 'Сильнейшие команды'
+                : waitingPlayers
+                  ? 'Игроки'
+                  : 'Сильнейшие игроки'}
             </h2>
           </div>
           <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
