@@ -226,6 +226,19 @@ async function seedCatalog() {
       isCurrent: true
     }
   })
+
+  // Every catalog game is played in the demo season; the admin can narrow the
+  // list later in «Сезоны → Игры сезона».
+  const [season, games] = await Promise.all([
+    prisma.season.findUnique({ where: { number: 1 }, select: { id: true } }),
+    prisma.game.findMany({ select: { id: true } })
+  ])
+  if (season && games.length > 0) {
+    await prisma.seasonGame.createMany({
+      data: games.map((game) => ({ seasonId: season.id, gameId: game.id })),
+      skipDuplicates: true
+    })
+  }
 }
 
 async function seedDemo() {

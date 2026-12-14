@@ -210,7 +210,10 @@ export function PointsManager({
                 <select
                   className="select text-xs"
                   value={seasonId}
-                  onChange={(event) => setSeasonId(event.target.value)}
+                  onChange={(event) => {
+                    setSeasonId(event.target.value)
+                    setGameId('')
+                  }}
                 >
                   {data.scope.seasons.map((season) => (
                     <option key={season.id} value={season.id}>

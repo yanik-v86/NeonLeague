@@ -75,6 +75,15 @@ export async function POST(request: Request) {
     if (input.gameId) {
       const game = await prisma.game.findUnique({ where: { id: input.gameId } })
       if (!game) return apiError('Игра не найдена', 404)
+
+      const seasonGames = await prisma.seasonGame.count({ where: { seasonId: season.id } })
+      if (seasonGames > 0) {
+        const assigned = await prisma.seasonGame.findUnique({
+          where: { seasonId_gameId: { seasonId: season.id, gameId: input.gameId } },
+          select: { seasonId: true }
+        })
+        if (!assigned) return apiError('Эта игра не входит в выбранный сезон', 400)
+      }
     }
 
     const event = await prisma.pointEvent.create({

@@ -38,6 +38,7 @@ model Game {
   sortOrder   Int          @default(0)
   tournaments Tournament[]
   pointEvents PointEvent[]
+  seasons     SeasonGame[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -55,10 +56,24 @@ model Season {
   isCurrent   Boolean      @default(false)
   tournaments Tournament[]
   pointEvents PointEvent[]
+  games       SeasonGame[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
   @@index([isCurrent])
+}
+
+/// Games that are played within a season. Drives the game filters on the
+/// public screens and which tournaments can be created for the season.
+model SeasonGame {
+  seasonId  String
+  season    Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([seasonId, gameId])
+  @@index([gameId])
 }
 
 model Team {

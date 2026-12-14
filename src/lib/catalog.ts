@@ -75,12 +75,18 @@ export async function getGames() {
 
 export async function getSeasons() {
   const rows = await prisma.season.findMany({
-    select: { ...seasonSelect, _count: { select: { tournaments: true } } },
+    select: {
+      ...seasonSelect,
+      games: { select: { gameId: true } },
+      _count: { select: { tournaments: true } }
+    },
     orderBy: { number: 'desc' }
   })
-  return rows.map(({ _count, ...season }) => ({
+  return rows.map(({ _count, games, ...season }) => ({
     ...serializeSeason(season),
-    games: _count.tournaments
+    games: games.length,
+    gameIds: games.map((item) => item.gameId),
+    tournaments: _count.tournaments
   }))
 }
 
@@ -102,12 +108,20 @@ export type ScopeOptions = {
  * falls back to the current one, a missing game means "all games".
  */
 export async function resolveScope(options: ScopeOptions = {}): Promise<ScopeSelection> {
-  const [seasons, games] = await Promise.all([getSeasons(), getGames()])
+  const [seasons, allGames] = await Promise.all([getSeasons(), getGames()])
   const season =
     (options.seasonId ? seasons.find((item) => item.id === options.seasonId) : undefined) ??
     seasons.find((item) => item.isCurrent) ??
     seasons[0] ??
     null
+
+  // A season exposes only the games assigned to it. Seasons that were never
+  // configured (legacy rows) keep showing the whole catalog.
+  const seasonGameIds = season?.gameIds ?? []
+  const games = seasonGameIds.length
+    ? allGames.filter((item) => seasonGameIds.includes(item.id))
+    : allGames
+
   const game = options.gameId
     ? games.find((item) => item.id === options.gameId) ?? null
     : null

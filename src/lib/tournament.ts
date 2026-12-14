@@ -145,8 +145,12 @@ export async function getTournamentPageData(
 
   let game = scope.game
   if (!game) {
+    const seasonGameIds = season.gameIds ?? []
     const tournaments = await prisma.tournament.findMany({
-      where: { seasonId: season.id },
+      where: {
+        seasonId: season.id,
+        ...(seasonGameIds.length ? { gameId: { in: seasonGameIds } } : {})
+      },
       select: { game: { select: gameSelect } }
     })
     const games = tournaments
@@ -198,6 +202,19 @@ export async function createTournament(seasonId: string, gameId: string) {
   ])
   if (!season) throw new Error('Сезон не найден')
   if (!game) throw new Error('Игра не найдена')
+
+  // The season defines which disciplines it hosts. Seasons without any
+  // assignment (legacy rows) keep accepting every game.
+  const seasonGames = await prisma.seasonGame.count({ where: { seasonId } })
+  if (seasonGames > 0) {
+    const assigned = await prisma.seasonGame.findUnique({
+      where: { seasonId_gameId: { seasonId, gameId } },
+      select: { seasonId: true }
+    })
+    if (!assigned) {
+      throw new Error('Эта игра не входит в выбранный сезон. Добавьте её в настройках сезона.')
+    }
+  }
 
   const existing = await prisma.tournament.findUnique({
     where: { seasonId_gameId: { seasonId, gameId } },

@@ -5,6 +5,7 @@ import { seasonData } from '@/lib/admin-data'
 import { prisma } from '@/lib/prisma'
 import { broadcast } from '@/lib/realtime'
 import { seasonSchema } from '@/lib/schemas'
+import { normalizeGameIds, syncSeasonGames } from '@/lib/season-games'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -16,6 +17,7 @@ export async function PATCH(request: Request, { params }: Params) {
   const parsed = await parseJson(request, seasonSchema)
   if (parsed.error) return parsed.error
   const input = parsed.data
+  const gameIds = normalizeGameIds(input.gameIds)
 
   try {
     const duplicate = await prisma.season.findFirst({
@@ -25,11 +27,55 @@ export async function PATCH(request: Request, { params }: Params) {
       return apiError(`Сезон с номером ${input.number} уже существует`, 409)
     }
 
+    if (gameIds?.length) {
+      const found = await prisma.game.count({ where: { id: { in: gameIds } } })
+      if (found !== gameIds.length) return apiError('Одна из выбранных игр не найдена', 400)
+    }
+
+    // A game can leave the season only while no tournament or point events
+    // reference it inside this season.
+    if (gameIds) {
+      const current = await prisma.seasonGame.findMany({
+        where: { seasonId: id },
+        select: { gameId: true }
+      })
+      const kept = new Set(gameIds)
+      const removed = current
+        .map((item) => item.gameId)
+        .filter((gameId) => !kept.has(gameId))
+
+      if (removed.length > 0) {
+        const removedGames = await prisma.game.findMany({
+          where: { id: { in: removed } },
+          select: {
+            name: true,
+            shortName: true,
+            tournaments: { where: { seasonId: id }, select: { id: true }, take: 1 },
+            pointEvents: { where: { seasonId: id }, select: { id: true }, take: 1 }
+          }
+        })
+        const blocking = removedGames.filter(
+          (game) => game.tournaments.length > 0 || game.pointEvents.length > 0
+        )
+        if (blocking.length > 0) {
+          const names = blocking
+            .map((game) => game.shortName || game.name)
+            .join(', ')
+          return apiError(
+            `Нельзя убрать из сезона игры, по которым уже есть турниры или начисления: ${names}. Сначала удалите эти данные.`,
+            409
+          )
+        }
+      }
+    }
+
     const season = await prisma.$transaction(async (tx) => {
       if (input.isCurrent) {
         await tx.season.updateMany({ where: { id: { not: id } }, data: { isCurrent: false } })
       }
-      return tx.season.update({ where: { id }, data: seasonData(input) })
+      const updated = await tx.season.update({ where: { id }, data: seasonData(input) })
+      if (gameIds) await syncSeasonGames(tx, id, gameIds)
+      return updated
     })
 
     broadcast('seasons')

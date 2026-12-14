@@ -9,23 +9,34 @@ export const metadata: Metadata = { title: 'Сезоны' }
 
 export default async function AdminSeasonsPage() {
   await ensureDefaultScope()
-  const seasons = await prisma.season.findMany({
-    orderBy: { number: 'desc' },
-    include: { _count: { select: { tournaments: true, pointEvents: true } } }
-  })
+  const [seasons, games] = await Promise.all([
+    prisma.season.findMany({
+      orderBy: { number: 'desc' },
+      include: {
+        games: { select: { gameId: true } },
+        _count: { select: { tournaments: true, pointEvents: true } }
+      }
+    }),
+    prisma.game.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true, shortName: true, accentColor: true, isActive: true }
+    })
+  ])
 
   return (
     <>
       <AdminPageHeader
         eyebrow="catalog // seasons"
         title="Сезоны"
-        description="Каждый сезон хранит свой зачёт и турниры по разным играм. Текущий сезон открывается на сайте по умолчанию, завершённые остаются в архиве."
+        description="Каждый сезон хранит свой зачёт, турниры и набор игр. Текущий сезон открывается на сайте по умолчанию, завершённые остаются в архиве."
       />
       <SeasonsManager
-        initialSeasons={seasons.map(({ _count, ...season }) => ({
+        initialSeasons={seasons.map(({ _count, games: seasonGames, ...season }) => ({
           ...serializeSeason(season),
+          gameIds: seasonGames.map((item) => item.gameId),
           _count
         }))}
+        games={games}
       />
     </>
   )

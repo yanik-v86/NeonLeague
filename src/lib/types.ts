@@ -25,7 +25,11 @@ export type SeasonSummary = {
   startsAt: string | null
   endsAt: string | null
   isCurrent: boolean
+  /** Number of games configured for the season. */
   games?: number
+  /** Games played within the season; empty means "all games". */
+  gameIds?: string[]
+  tournaments?: number
 }
 
 export type ScopeSelection = {

@@ -105,7 +105,8 @@ export const seasonSchema = z.object({
   status: z.enum(['DRAFT', 'LIVE', 'FINISHED']).optional(),
   startsAt: z.string().trim().max(40).optional().nullable(),
   endsAt: z.string().trim().max(40).optional().nullable(),
-  isCurrent: z.boolean().optional().default(false)
+  isCurrent: z.boolean().optional().default(false),
+  gameIds: z.array(z.string().trim().min(1).max(60)).max(200).optional()
 })
 
 export const matchSchema = z.object({

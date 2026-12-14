@@ -20,6 +20,14 @@ export type AdminSeason = SeasonSummary & {
   _count?: { tournaments: number; pointEvents: number }
 }
 
+export type AdminGameOption = {
+  id: string
+  name: string
+  shortName: string | null
+  accentColor: string
+  isActive: boolean
+}
+
 type FormState = {
   number: string
   name: string
@@ -28,6 +36,7 @@ type FormState = {
   startsAt: string
   endsAt: string
   isCurrent: boolean
+  gameIds: string[]
 }
 
 const emptyForm: FormState = {
@@ -37,7 +46,8 @@ const emptyForm: FormState = {
   status: 'LIVE',
   startsAt: '',
   endsAt: '',
-  isCurrent: true
+  isCurrent: true,
+  gameIds: []
 }
 
 function toLocalInput(iso: string | null) {
@@ -56,7 +66,8 @@ function toForm(season: AdminSeason): FormState {
     status: season.status,
     startsAt: toLocalInput(season.startsAt),
     endsAt: toLocalInput(season.endsAt),
-    isCurrent: season.isCurrent
+    isCurrent: season.isCurrent,
+    gameIds: season.gameIds ?? []
   }
 }
 
@@ -66,12 +77,20 @@ const statusLabels: Record<FormState['status'], string> = {
   FINISHED: 'Завершён'
 }
 
-export function SeasonsManager({ initialSeasons }: { initialSeasons: AdminSeason[] }) {
+export function SeasonsManager({
+  initialSeasons,
+  games
+}: {
+  initialSeasons: AdminSeason[]
+  games: AdminGameOption[]
+}) {
   const router = useRouter()
+  const allGameIds = games.map((game) => game.id)
   const [seasons, setSeasons] = useState(initialSeasons)
   const [form, setForm] = useState<FormState>({
     ...emptyForm,
-    number: String(Math.max(0, ...initialSeasons.map((season) => season.number)) + 1)
+    number: String(Math.max(0, ...initialSeasons.map((season) => season.number)) + 1),
+    gameIds: allGameIds
   })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -88,7 +107,7 @@ export function SeasonsManager({ initialSeasons }: { initialSeasons: AdminSeason
 
   const reset = () => {
     const next = Math.max(0, ...seasons.map((season) => season.number)) + 1
-    setForm({ ...emptyForm, number: String(next) })
+    setForm({ ...emptyForm, number: String(next), gameIds: allGameIds })
     setEditingId(null)
   }
 
@@ -115,7 +134,8 @@ export function SeasonsManager({ initialSeasons }: { initialSeasons: AdminSeason
             status: form.status,
             startsAt: form.startsAt || null,
             endsAt: form.endsAt || null,
-            isCurrent: form.isCurrent
+            isCurrent: form.isCurrent,
+            gameIds: form.gameIds
           })
         }
       )
@@ -248,6 +268,59 @@ export function SeasonsManager({ initialSeasons }: { initialSeasons: AdminSeason
             </select>
           </div>
 
+          <div>
+            <label className="label">Игры сезона</label>
+            {games.length ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {games.map((game) => {
+                  const checked = form.gameIds.includes(game.id)
+                  return (
+                    <label
+                      key={game.id}
+                      className={cn(
+                        'flex cursor-pointer items-center gap-2 border px-2.5 py-2 text-xs transition',
+                        checked
+                          ? 'border-cyan/30 bg-cyan/[0.06] text-slate-200'
+                          : 'border-white/10 bg-white/[0.02] text-slate-400 hover:text-slate-300'
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          update({
+                            gameIds: checked
+                              ? form.gameIds.filter((id) => id !== game.id)
+                              : [...form.gameIds, game.id]
+                          })
+                        }
+                        className="h-4 w-4 accent-cyan"
+                      />
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: game.accentColor }}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{game.name}</span>
+                      {!game.isActive && (
+                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                          скрыта
+                        </span>
+                      )}
+                    </label>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="border border-white/10 bg-white/[0.02] px-3 py-2 text-xs text-slate-400">
+                В каталоге пока нет игр. Добавьте их в разделе «Игры».
+              </p>
+            )}
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+              Определяют фильтры игр на публичных экранах. Если не выбрано ни одной
+              игры, доступны все игры каталога.
+            </p>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Начало</label>
@@ -353,8 +426,9 @@ export function SeasonsManager({ initialSeasons }: { initialSeasons: AdminSeason
                     </span>
                   </div>
                   <div className="mt-0.5 truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
-                    турниров {season._count?.tournaments ?? 0} · начислений{' '}
-                    {season._count?.pointEvents ?? 0}
+                    турниров {season._count?.tournaments ?? 0} ·{' '}
+                    {season.gameIds?.length ? `игр ${season.gameIds.length}` : 'все игры'} ·
+                    начислений {season._count?.pointEvents ?? 0}
                     {season.startsAt ? ` · старт ${fmtDate(season.startsAt)}` : ''}
                   </div>
                 </div>
