@@ -118,6 +118,7 @@ export type LeaderboardData = {
     id: string
     name: string
     status: TournamentStatusValue
+    prizePool: string | null
     champion: TeamRef | null
   } | null
   updatedAt: string
@@ -154,6 +155,7 @@ export type TournamentData = {
   id: string
   name: string
   subtitle: string | null
+  prizePool: string | null
   status: TournamentStatusValue
   bracketSize: number
   winPoints: number

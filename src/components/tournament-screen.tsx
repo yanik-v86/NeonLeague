@@ -567,6 +567,9 @@ function IntelPanel({
         tournament intel
       </div>
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
+        <div className="col-span-2">
+          <Info label="Призовой фонд" value={tournament.prizePool || settings.prizePool} accent />
+        </div>
         <Info label="Формат" value="Single elimination" />
         <Info label="Сетка" value={`${tournament.bracketSize} команд`} />
         <Info label="Матчей" value={`${finishedMatches} / ${totalMatches}`} />
@@ -769,6 +772,12 @@ export function TournamentScreen({
               <span className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                 <Zap className="h-3.5 w-3.5 text-lime/90" />+{tournament?.winPoints ?? 0} pts / win
               </span>
+              {tournament?.prizePool && (
+                <span className="inline-flex items-center gap-2 border border-cyan/20 bg-cyan/[0.05] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90">
+                  <Trophy className="h-3.5 w-3.5" />
+                  prize pool {tournament.prizePool}
+                </span>
+              )}
               {tournament && (
                 <span
                   className={cn(

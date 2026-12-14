@@ -128,6 +128,7 @@ export const tournamentSchema = z.object({
   id: z.string().trim().min(1, 'Турнир не выбран'),
   name: z.string().trim().min(2, 'Название турнира: минимум 2 символа').max(100),
   subtitle: optionalText(200),
+  prizePool: optionalText(100),
   status: z.enum(['DRAFT', 'LIVE', 'FINISHED']).optional(),
   bracketSize: z
     .number()

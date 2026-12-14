@@ -89,6 +89,7 @@ export async function PATCH(request: Request) {
         data: {
           name: input.name,
           subtitle: input.subtitle || null,
+          prizePool: input.prizePool || null,
           status: input.status ?? tournament.status,
           bracketSize,
           winPoints: input.winPoints ?? tournament.winPoints,

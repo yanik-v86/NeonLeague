@@ -301,6 +301,7 @@ export async function getLeaderboardData(
           id: featured.id,
           name: featured.name,
           status: featured.status as TournamentStatusValue,
+          prizePool: featured.prizePool,
           champion
         }
       : null,

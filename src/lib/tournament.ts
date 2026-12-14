@@ -97,6 +97,7 @@ function mapTournament(
     id: tournament.id,
     name: tournament.name,
     subtitle: tournament.subtitle,
+    prizePool: tournament.prizePool,
     status: tournament.status,
     bracketSize: tournament.bracketSize,
     winPoints: tournament.winPoints,

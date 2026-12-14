@@ -825,6 +825,13 @@ export function LeaderboardScreen({
   const waitingPlayers = data.players.length > 0 && data.players.every((player) => player.total === 0)
   const visibleTeams = data.teams.slice(3)
   const visiblePlayers = data.players.slice(3)
+  // Prize money belongs to a single discipline, so an explicit game picks its
+  // tournament's pool. In the "all games" view we only use it when the season
+  // hosts exactly one game; otherwise the aggregate value from settings is shown.
+  const scopedPrizePool =
+    data.tournament?.prizePool && (scope.game || scope.games.length === 1)
+      ? data.tournament.prizePool
+      : settings.prizePool
   const updated = lastEventAt || data.updatedAt
 
   return (
@@ -864,7 +871,7 @@ export function LeaderboardScreen({
               </span>
               <span className="inline-flex items-center gap-2 border border-cyan/20 bg-cyan/[0.05] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan/90">
                 <Trophy className="h-3.5 w-3.5" />
-                prize pool {settings.prizePool}
+                prize pool {scopedPrizePool}
               </span>
               {data.tournament && (
                 <span className="inline-flex items-center gap-2 border border-magenta/20 bg-magenta/[0.05] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-magenta-300">

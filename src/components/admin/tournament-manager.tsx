@@ -355,6 +355,7 @@ export function TournamentManager({
 
   const [name, setName] = useState(tournament?.name || 'PLAYOFFS')
   const [subtitle, setSubtitle] = useState(tournament?.subtitle || '')
+  const [prizePool, setPrizePool] = useState(tournament?.prizePool || '')
   const [status, setStatus] = useState(tournament?.status || 'DRAFT')
   const [bracketSize, setBracketSize] = useState(String(tournament?.bracketSize || 8))
   const [winPoints, setWinPoints] = useState(String(tournament?.winPoints ?? 3))
@@ -375,6 +376,7 @@ export function TournamentManager({
     if (!tournament) return
     setName(tournament.name)
     setSubtitle(tournament.subtitle || '')
+    setPrizePool(tournament.prizePool || '')
     setStatus(tournament.status)
     setBracketSize(String(tournament.bracketSize))
     setWinPoints(String(tournament.winPoints))
@@ -455,6 +457,7 @@ export function TournamentManager({
           id: tournament.id,
           name,
           subtitle: subtitle || null,
+          prizePool: prizePool.trim() || null,
           status,
           bracketSize: Number(bracketSize),
           winPoints: Number(winPoints),
@@ -652,6 +655,22 @@ export function TournamentManager({
                 placeholder="Плей-офф сезона 04"
                 maxLength={200}
               />
+            </div>
+            <div>
+              <label className="label" htmlFor="tournament-prize">
+                Призовой фонд
+              </label>
+              <input
+                id="tournament-prize"
+                className="input"
+                value={prizePool}
+                onChange={(event) => setPrizePool(event.target.value)}
+                placeholder="₽ 500 000"
+                maxLength={100}
+              />
+              <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                пусто — показывается фонд события
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

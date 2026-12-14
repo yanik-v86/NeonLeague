@@ -150,6 +150,9 @@ model Tournament {
   game          Game             @relation(fields: [gameId], references: [id], onDelete: Cascade)
   name          String
   subtitle      String?
+  // Free-form prize pool of this particular bracket (e.g. "₽ 500 000").
+  // Empty means "use the event-wide value from Settings".
+  prizePool     String?
   status        TournamentStatus @default(DRAFT)
   bracketSize   Int              @default(8)
   winPoints     Int              @default(3)
