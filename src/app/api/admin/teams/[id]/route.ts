@@ -25,9 +25,21 @@ export async function PATCH(request: Request, { params }: Params) {
       return apiError(`Команда с тегом ${parsed.data.tag} уже существует`, 409)
     }
 
+    const data = teamData(parsed.data)
+    if (parsed.data.captainPlayerId) {
+      const captain = await prisma.player.findUnique({
+        where: { id: parsed.data.captainPlayerId },
+        select: { id: true, nickname: true, teamId: true }
+      })
+      if (!captain || captain.teamId !== id) {
+        return apiError('Капитан должен быть игроком этой команды', 400)
+      }
+      if (!data.captain) data.captain = captain.nickname
+    }
+
     const team = await prisma.team.update({
       where: { id },
-      data: teamData(parsed.data)
+      data
     })
     broadcast('teams')
     return NextResponse.json({ team })

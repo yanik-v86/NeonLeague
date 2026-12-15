@@ -206,6 +206,7 @@ export async function getLeaderboardData(
         coverUrl: team.coverUrl,
         accentColor: team.accentColor,
         captain: team.captain,
+        captainPlayerId: team.captainPlayerId,
         total,
         gain: teamGainMap.get(team.id) ?? 0,
         rank: 0,

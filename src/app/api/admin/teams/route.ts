@@ -29,10 +29,15 @@ export async function POST(request: Request) {
     })
     if (exists) return apiError(`Команда с тегом ${parsed.data.tag} уже существует`, 409)
 
+    if (parsed.data.captainPlayerId) {
+      return apiError('Капитан выбирается из состава после создания команды', 400)
+    }
+
     const count = await prisma.team.count()
     const team = await prisma.team.create({
       data: {
         ...teamData(parsed.data),
+        captainPlayerId: null,
         seed: parsed.data.seed ?? count + 1
       }
     })

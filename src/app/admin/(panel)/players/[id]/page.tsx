@@ -13,11 +13,18 @@ export default async function EditPlayerPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const [player, teams, totals] = await Promise.all([
-    prisma.player.findUnique({ where: { id } }),
+  const [player, teams, games, totals] = await Promise.all([
+    prisma.player.findUnique({
+      where: { id },
+      include: { accounts: { select: { gameId: true, externalId: true } } }
+    }),
     prisma.team.findMany({
       orderBy: [{ seed: 'asc' }, { name: 'asc' }],
       select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
+    }),
+    prisma.game.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true, shortName: true, slug: true }
     }),
     prisma.pointEvent.aggregate({
       where: { playerId: id },
@@ -37,6 +44,8 @@ export default async function EditPlayerPage({
         mode="edit"
         currentPoints={totals._sum.amount ?? 0}
         teams={teams}
+        games={games}
+        accounts={player.accounts}
         initial={{
           id: player.id,
           nickname: player.nickname,

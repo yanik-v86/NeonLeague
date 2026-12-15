@@ -173,23 +173,42 @@ data/uploads/                # локальные загрузки (в git не 
   список трактуется как «все игры каталога».
 - **Tournament** — принадлежит паре сезон × игра (`seasonId`, `gameId`), уникальной в рамках
   сезона. Имя, подзаголовок, `status`, `bracketSize`, `winPoints`, `bestOfByDepth`, `prizePool`
-  (пусто = показывается фонд события из `Setting.prizePool`).
+  (пусто = показывается фонд события из `Setting.prizePool`), `apiEnabled`, `championPoints`,
+  `playerWinPoints`, `playerKillPoints`, `playerAssistPoints`, `playerDeathPoints`,
+  `playerMvpPoints`.
 - **TournamentEntry** — состав участников конкретного турнира: `(tournamentId, teamId)` — PK,
   `seed` уникален внутри турнира. Источник истины для посева в сетке. `Team.seed` — глобальный
   запасной посев команды.
 - **Team** — название, тег (уникальность проверяется в API), город, девиз, описание, логотип,
-  обложка, акцентный цвет (`#rrggbb`), капитан, `seed`, `socials` (JSON). Связи: `players`,
-  `pointEvents`, `entries`, матчи как TeamA/TeamB/Winner.
-- **Player** — никнейм, ФИО, роль, страна, фото, `isActive`, `teamId` (`onDelete: SetNull`).
+  обложка, акцентный цвет (`#rrggbb`), капитан (`captain` строка + `captainPlayerId` на игрока
+  состава), `seed`, `socials` (JSON). Связи: `players`, `pointEvents`, `entries`, матчи как
+  TeamA/TeamB/Winner.
+- **Player** — никнейм, ФИО, роль, страна, фото, `isActive`, `teamId` (`onDelete: SetNull`),
+  `accounts` (игровые аккаунты).
+- **PlayerAccount** — внешний игровой ID игрока в рамках игры (`gameId` + `externalId`,
+  уникально; один аккаунт на игру у игрока). Для CS — SteamID64, для Minecraft — UUID/ник;
+  допускается произвольный согласованный с сервером ID. Поле необязательное: при отсутствии
+  аккаунта интеграция принимает статистику по `playerId` (ID игрока на сайте) или `nickname`
+  из состава матча.
+- **ApiClient** — токен игрового сервера: имя, `gameId`, `tokenHash` (SHA-256, plaintext
+  показывается один раз), `isActive`, `lastUsedAt`. Привязан к одной игре.
 - **PointEvent** — запись начисления: `amount` (может быть отрицательным), `reason`,
   `category` (`AWARD` | `BONUS` | `PENALTY` | `MATCH`), `seasonId` (**обязателен**),
-  `gameId` (NULL = общесезонное начисление), `teamId`, `playerId`, `matchId`.
-  - `matchId` **уникален** — одно начисление на матч, это защита от двойных баллов.
+  `gameId` (NULL = общесезонное начисление), `teamId`, `playerId`, `matchId`, `dedupeKey`.
+  - `matchId` **не уникален**: на один матч может быть несколько автобаллов (команда, игроки,
+    чемпион). Уникальность автоматических событий держится на `dedupeKey`
+    (`match-team:<id>`, `match-player:<id>:<playerId>`, `match-champion:<id>`); ручные
+    начисления имеют `matchId = null` и `dedupeKey = null`.
   - Команда фиксируется в событии: перевод игрока не переписывает историю.
 - **Match** — `round`, `slot`, участники `teamAId`/`teamBId`, счёт, `winnerId`, `status`
-  (`SCHEDULED` | `LIVE` | `FINISHED`), `isBye`, `bestOf`, `scheduledAt`.
+  (`SCHEDULED` | `LIVE` | `FINISHED`), `isBye`, `bestOf`, `scheduledAt`, `sideDraw` (JSON
+  жеребьёвки CT/T по картам), `apiClientId`, `startedAt`, `finishedAt`, `lastSeenAt`.
   - Уникальный ключ `(tournamentId, round, slot)`.
   - `onDelete: Cascade` от турнира; команды — `SetNull`.
+- **MatchMap** — результат карты от API: `(matchId, mapNumber)` уникален, `mapName`,
+  `scoreA`/`scoreB`, `sideA`/`sideB`. Каскадно удаляется с матчем.
+- **MatchPlayerStat** — статистика игрока за карту: `(matchId, mapNumber, playerId)`
+  уникален, `teamId`, `kills`, `deaths`, `assists`, `mvp`, `extra` (JSON).
 - **Setting** — key/value для текстов события; дефолты в `src/lib/settings.ts`.
 
 Правило: **не храни вычисленные суммы/ранги в БД** — они считаются на лету в
@@ -208,9 +227,10 @@ data/uploads/                # локальные загрузки (в git не 
 - `gain` = сумма событий за последние 24 часа в том же разрезе.
 - Ранги: сортировка по сумме, при равенстве — по имени/никнейму; одинаковые суммы получают
   одинаковый ранг, следующий ранг идёт через пропуск (1, 1, 3).
-- Автобаллы за матч создаются в `recomputeBracket()`: по одному событию на завершённый матч,
-  `category: 'MATCH'`, `matchId` уникален. Отмена/изменение результата обновляет или удаляет
-  событие.
+- Автобаллы создаются в `recomputeBracket()` (через `syncTournamentAwards`): командные за
+  победу в матче, бонус за победу в турнире и индивидуальные игрокам по статистике карт и
+  коэффициентам турнира. `category: 'MATCH'`, привязка через `dedupeKey`. Отмена/изменение
+  результата или настроек начисления обновляет или удаляет события.
 - Ручные начисления нельзя удалить, если у них есть `matchId`: API вернёт 409 и попросит
   изменить результат матча.
 
@@ -234,12 +254,15 @@ data/uploads/                # локальные загрузки (в git не 
   - финал с победителем переводит турнир в `FINISHED`, иначе возвращает `LIVE`.
 - `updateMatch()` валидирует счёт (нельзя ничью, нужны оба счёта), `bestOf` (1/3/5/7),
   запрещает команду против самой себя, переводит `DRAFT` → `LIVE` после первого
-  LIVE/FINISHED матча.
+  LIVE/FINISHED матча. Он общий для ручного управления и приёма результатов API.
+- `recomputeBracket()` также поддерживает `sideDraw` (случайные CT/T по картам для матчей с
+  обеими командами; ручная перегенерация в админке) и синхронизирует все автобаллы.
 - `generateBracket()` и `resetBracket()` удаляют матчи и **автоматические турнирные** баллы
   (`PointEvent` с `matchId`), но сохраняют ручные начисления и профили команд.
 - Изменение состава участников в API турнира сбрасывает матчи и автобаллы, чтобы в сетке не
   остались команды, которых больше нет в списке.
-- При изменении `winPoints` существующая сетка пересчитывается.
+- При изменении `winPoints` или коэффициентов начисления игрокам существующая сетка
+  пересчитывается; при изменении форматов раундов пересоздаются жеребьёвки сторон.
 - Один турнир на пару сезон × игра (`@@unique([seasonId, gameId])`); `createTournament()`
   создаёт его с полным списком команд, администратор снимает лишние.
 
@@ -316,10 +339,31 @@ data/uploads/                # локальные загрузки (в git не 
 | `POST` | `/api/admin/tournament/generate` | Сформировать сетку (тело `{ tournamentId }`) |
 | `POST` | `/api/admin/tournament/reset` | Сбросить сетку (тело `{ tournamentId }`) |
 | `PATCH` | `/api/admin/matches/:id` | Счёт, статус, участники, формат, время |
+| `POST` | `/api/admin/matches/:id/draw` | Перегенерировать жеребьёвку сторон (до старта) |
+| `POST` | `/api/admin/matches/:id/release` | Освободить матч от игрового сервера |
+| `GET/POST` | `/api/admin/api-clients` | Список / создание ключа игрового сервера |
+| `PATCH/DELETE` | `/api/admin/api-clients/:id` | Отзыв/включение / удаление ключа |
 | `GET/PATCH` | `/api/admin/settings` | Настройки события |
 | `POST` | `/api/admin/upload` | Загрузка изображения (multipart `file`) |
 | `POST` | `/api/admin/uploads/cleanup` | Удаление файлов из `UPLOAD_DIR` без ссылок в БД |
 | `GET` | `/api/uploads/[...path]` | Отдача файла из `UPLOAD_DIR` |
+
+Интеграционный API для игровых серверов (авторизация `Authorization: Bearer <токен>`,
+`apiClientGuard()`, ключи привязаны к игре; полное описание — `docs/API.md`):
+
+| Метод | Путь | Назначение |
+| --- | --- | --- |
+| `GET` | `/api/integration/v1/me` | Проверка токена и игры |
+| `GET` | `/api/integration/v1/matches?status=ready\|live\|mine\|finished\|all` | Список матчей игры |
+| `GET` | `/api/integration/v1/matches/:id` | Полное состояние матча |
+| `POST` | `/api/integration/v1/matches/:id/claim` | Закрепить матч и получить конфиг |
+| `POST` | `/api/integration/v1/matches/:id/heartbeat` | Отметка связи сервера |
+| `POST` | `/api/integration/v1/matches/:id/release` | Освободить матч до отправки карт |
+| `POST` | `/api/integration/v1/matches/:id/maps/:mapNumber` | Результат карты + статистика игроков |
+
+Интеграция доступна только для турниров с `apiEnabled = true`, результаты обрабатываются
+через `src/lib/integration.ts` и общий `updateMatch`/`recomputeBracket`. При ошибке
+интеграции отдавай `IntegrationError`-статус через `apiError`.
 
 Правила добавления эндпоинта:
 
@@ -514,8 +558,10 @@ npm run build       # если менял роутинг, конфиги, сер
 - Забытый `adminGuard()` = открытый админский API. Middleware защищает только страницы,
   не `/api/admin/*`.
 - Забытый `broadcast()` = данные в БД обновились, а экраны «застыли» до polling’а.
-- Прямое редактирование `PointEvent` за матч ломает инвариант «одно событие на матч» —
-  меняй результат через `updateMatch()`.
+- Прямое редактирование автобаллов (`PointEvent` с `dedupeKey`/`matchId`) ломает
+  идемпотентность — меняй результат через `updateMatch()` или настройки турнира.
+- Не делай `matchId` уникальным: на один матч приходится несколько автобаллов (команда,
+  игроки, чемпион); уникальность держится на `dedupeKey`.
 - `generateBracket()`/`resetBracket()` удаляют матчи каскадом; автобаллы удаляются до матчей
   явно. Не меняй порядок операций в транзакции без понимания.
 - Ничья в завершённом матче запрещена; для BYE счёт должен быть `null`.

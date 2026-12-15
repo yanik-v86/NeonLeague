@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { ExternalLink, Loader2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { Eye, Loader2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import { TeamLogo } from '@/components/team-logo'
-import type { LeaderboardData } from '@/lib/types'
+import { TeamProfileModal } from '@/components/team-profile-modal'
+import type { LeaderboardData, TeamStanding } from '@/lib/types'
 import { fmtNumber } from '@/lib/utils'
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
@@ -15,6 +16,7 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [selectedTeam, setSelectedTeam] = useState<TeamStanding | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { data = initialData, mutate } = useSWR<LeaderboardData>(
     '/api/public/leaderboard?all=1',
@@ -146,14 +148,15 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Link
-                          href={`/teams#${team.id}`}
-                          target="_blank"
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTeam(team)}
                           className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
-                          title="Открыть публичный профиль"
+                          title="Открыть профиль команды"
+                          aria-label={`Открыть профиль команды ${team.name}`}
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Link>
+                          <Eye className="h-3.5 w-3.5" />
+                        </button>
                         <Link
                           href={`/admin/teams/${team.id}`}
                           className="inline-flex h-8 items-center gap-1.5 border border-white/10 px-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400 transition hover:border-cyan/40 hover:text-cyan"
@@ -201,6 +204,9 @@ export function AdminTeamsTable({ initialData }: { initialData: LeaderboardData 
           </div>
         )}
       </div>
+      {selectedTeam && (
+        <TeamProfileModal team={selectedTeam} onClose={() => setSelectedTeam(null)} />
+      )}
     </div>
   )
 }

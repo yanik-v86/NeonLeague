@@ -1,5 +1,7 @@
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { gameSelect, resolveScope, serializeGame, serializeSeason, type ScopeOptions } from '@/lib/catalog'
+import { drawSides, ensureSideDraw, parseSideDraw } from '@/lib/match-draw'
 import { plural } from '@/lib/utils'
 import type {
   BracketRound,
@@ -83,6 +85,29 @@ function mapTournament(
           scoreB: match.scoreB,
           winnerId: match.winnerId,
           scheduledAt: match.scheduledAt ? match.scheduledAt.toISOString() : null,
+          startedAt: match.startedAt ? match.startedAt.toISOString() : null,
+          finishedAt: match.finishedAt ? match.finishedAt.toISOString() : null,
+          lastSeenAt: match.lastSeenAt ? match.lastSeenAt.toISOString() : null,
+          apiClient: match.apiClient,
+          sideDraw: parseSideDraw(match.sideDraw),
+          maps: match.maps.map((map) => ({
+            mapNumber: map.mapNumber,
+            mapName: map.mapName,
+            scoreA: map.scoreA,
+            scoreB: map.scoreB,
+            sideA: map.sideA,
+            sideB: map.sideB
+          })),
+          playerStats: match.playerStats.map((stat) => ({
+            mapNumber: stat.mapNumber,
+            playerId: stat.playerId,
+            nickname: stat.player.nickname,
+            teamId: stat.teamId,
+            kills: stat.kills,
+            deaths: stat.deaths,
+            assists: stat.assists,
+            mvp: stat.mvp
+          })),
           teamA: match.teamA,
           teamB: match.teamB
         }))
@@ -101,6 +126,13 @@ function mapTournament(
     status: tournament.status,
     bracketSize: tournament.bracketSize,
     winPoints: tournament.winPoints,
+    apiEnabled: tournament.apiEnabled,
+    championPoints: tournament.championPoints,
+    playerWinPoints: tournament.playerWinPoints,
+    playerKillPoints: tournament.playerKillPoints,
+    playerAssistPoints: tournament.playerAssistPoints,
+    playerDeathPoints: tournament.playerDeathPoints,
+    playerMvpPoints: tournament.playerMvpPoints,
     bestOfByDepth: tournament.bestOfByDepth,
     totalRounds,
     rounds,
@@ -126,7 +158,13 @@ function loadTournament(tournamentId: string) {
         include: {
           teamA: { select: teamRef },
           teamB: { select: teamRef },
-          winner: { select: teamRef }
+          winner: { select: teamRef },
+          apiClient: { select: { id: true, name: true } },
+          maps: { orderBy: { mapNumber: 'asc' } },
+          playerStats: {
+            orderBy: [{ mapNumber: 'asc' }, { playerId: 'asc' }],
+            include: { player: { select: { id: true, nickname: true } } }
+          }
         }
       }
     }
@@ -160,24 +198,13 @@ export async function getTournamentPageData(
     game = games[0] ?? scope.games.find((item) => item.isActive) ?? scope.games[0] ?? null
   }
 
-  const tournament = game
+  const found = game
     ? await prisma.tournament.findUnique({
         where: { seasonId_gameId: { seasonId: season.id, gameId: game.id } },
-        include: {
-          game: { select: gameSelect },
-          season: { select: { id: true, number: true, name: true, description: true, status: true, startsAt: true, endsAt: true, isCurrent: true } },
-          entries: { orderBy: { seed: 'asc' } },
-          matches: {
-            orderBy: [{ round: 'asc' }, { slot: 'asc' }],
-            include: {
-              teamA: { select: teamRef },
-              teamB: { select: teamRef },
-              winner: { select: teamRef }
-            }
-          }
-        }
+        select: { id: true }
       })
     : null
+  const tournament = found ? await loadTournament(found.id) : null
 
   return {
     tournament: tournament ? mapTournament(tournament, serializeSeason(tournament.season)) : null,
@@ -357,6 +384,221 @@ export async function generateBracket(tournamentId: string) {
   await recomputeBracket(tournamentId)
 }
 
+type TournamentAwardConfig = {
+  id: string
+  name: string
+  seasonId: string
+  gameId: string
+  winPoints: number
+  championPoints: number
+  playerWinPoints: number
+  playerKillPoints: number
+  playerAssistPoints: number
+  playerDeathPoints: number
+  playerMvpPoints: number
+}
+
+type AwardDraft = {
+  dedupeKey: string
+  amount: number
+  category: string
+  reason: string
+  seasonId: string
+  gameId: string
+  teamId: string | null
+  playerId: string | null
+  matchId: string
+}
+
+type AwardMatch = {
+  id: string
+  round: number
+  slot: number
+  status: string
+  isBye: boolean
+  winnerId: string | null
+  teamAId: string | null
+  teamBId: string | null
+}
+
+/**
+ * Rebuilds every automatic award of a tournament in place. Keys are stable
+ * (match/team, match/player, champion) so manual edits to results can add,
+ * update or remove them without ever duplicating points.
+ */
+async function syncTournamentAwards(
+  tx: Prisma.TransactionClient,
+  tournament: TournamentAwardConfig,
+  matches: AwardMatch[],
+  totalRounds: number
+) {
+  const matchIds = matches.map((match) => match.id)
+  if (matchIds.length === 0) return
+
+  const existing = await tx.pointEvent.findMany({
+    where: { matchId: { in: matchIds } }
+  })
+  const desired = new Map<string, AwardDraft>()
+
+  for (const match of matches) {
+    const eligible =
+      match.status === 'FINISHED' && Boolean(match.winnerId) && !match.isBye
+    if (!eligible || !match.winnerId) continue
+    const meta = roundMeta(match.round, totalRounds)
+    if (tournament.winPoints > 0) {
+      desired.set(`match-team:${match.id}`, {
+        dedupeKey: `match-team:${match.id}`,
+        amount: tournament.winPoints,
+        category: 'MATCH',
+        reason: `Победа · ${meta.label}`,
+        seasonId: tournament.seasonId,
+        gameId: tournament.gameId,
+        teamId: match.winnerId,
+        playerId: null,
+        matchId: match.id
+      })
+    }
+  }
+
+  const hasPlayerScoring = [
+    tournament.playerWinPoints,
+    tournament.playerKillPoints,
+    tournament.playerAssistPoints,
+    tournament.playerDeathPoints,
+    tournament.playerMvpPoints
+  ].some((value) => value !== 0)
+
+  if (hasPlayerScoring) {
+    const finishedIds = matches
+      .filter((match) => match.status === 'FINISHED' && match.winnerId && !match.isBye)
+      .map((match) => match.id)
+    if (finishedIds.length > 0) {
+      const stats = await tx.matchPlayerStat.findMany({
+        where: { matchId: { in: finishedIds } }
+      })
+      const aggregated = new Map<
+        string,
+        {
+          matchId: string
+          playerId: string
+          teamId: string
+          kills: number
+          deaths: number
+          assists: number
+          mvp: number
+        }
+      >()
+      for (const row of stats) {
+        const key = `${row.matchId}:${row.playerId}`
+        const current = aggregated.get(key)
+        if (current) {
+          current.kills += row.kills
+          current.deaths += row.deaths
+          current.assists += row.assists
+          current.mvp += row.mvp
+        } else {
+          aggregated.set(key, {
+            matchId: row.matchId,
+            playerId: row.playerId,
+            teamId: row.teamId,
+            kills: row.kills,
+            deaths: row.deaths,
+            assists: row.assists,
+            mvp: row.mvp
+          })
+        }
+      }
+      const matchMap = new Map(matches.map((match) => [match.id, match]))
+      for (const item of aggregated.values()) {
+        const match = matchMap.get(item.matchId)
+        if (!match || match.status !== 'FINISHED' || !match.winnerId) continue
+        const amount =
+          (item.teamId === match.winnerId ? tournament.playerWinPoints : 0) +
+          item.kills * tournament.playerKillPoints +
+          item.assists * tournament.playerAssistPoints +
+          item.deaths * tournament.playerDeathPoints +
+          item.mvp * tournament.playerMvpPoints
+        if (amount === 0) continue
+        const meta = roundMeta(match.round, totalRounds)
+        desired.set(`match-player:${match.id}:${item.playerId}`, {
+          dedupeKey: `match-player:${match.id}:${item.playerId}`,
+          amount,
+          category: 'MATCH',
+          reason: `Матч · ${meta.label}`,
+          seasonId: tournament.seasonId,
+          gameId: tournament.gameId,
+          teamId: null,
+          playerId: item.playerId,
+          matchId: match.id
+        })
+      }
+    }
+  }
+
+  const finalMatch = matches.find(
+    (match) => match.round === totalRounds && match.slot === 0
+  )
+  if (
+    finalMatch?.status === 'FINISHED' &&
+    finalMatch.winnerId &&
+    tournament.championPoints > 0
+  ) {
+    desired.set(`match-champion:${finalMatch.id}`, {
+      dedupeKey: `match-champion:${finalMatch.id}`,
+      amount: tournament.championPoints,
+      category: 'MATCH',
+      reason: `Победа в турнире · ${tournament.name}`,
+      seasonId: tournament.seasonId,
+      gameId: tournament.gameId,
+      teamId: finalMatch.winnerId,
+      playerId: null,
+      matchId: finalMatch.id
+    })
+  }
+
+  const existingByKey = new Map(
+    existing
+      .filter((event) => Boolean(event.dedupeKey))
+      .map((event) => [event.dedupeKey as string, event])
+  )
+
+  for (const [key, draft] of desired) {
+    const current = existingByKey.get(key)
+    const data = {
+      amount: draft.amount,
+      category: draft.category,
+      reason: draft.reason,
+      seasonId: draft.seasonId,
+      gameId: draft.gameId,
+      teamId: draft.teamId,
+      playerId: draft.playerId,
+      matchId: draft.matchId
+    }
+    if (current) {
+      if (
+        current.amount !== draft.amount ||
+        current.category !== draft.category ||
+        current.reason !== draft.reason ||
+        current.seasonId !== draft.seasonId ||
+        current.gameId !== draft.gameId ||
+        current.teamId !== draft.teamId ||
+        current.playerId !== draft.playerId ||
+        current.matchId !== draft.matchId
+      ) {
+        await tx.pointEvent.update({ where: { id: current.id }, data })
+      }
+    } else {
+      await tx.pointEvent.create({ data: { ...data, dedupeKey: key } })
+    }
+  }
+
+  for (const event of existing) {
+    if (!event.dedupeKey || !desired.has(event.dedupeKey)) {
+      await tx.pointEvent.delete({ where: { id: event.id } })
+    }
+  }
+}
+
 export async function recomputeBracket(tournamentId: string) {
   await prisma.$transaction(async (tx) => {
     const tournament = await tx.tournament.findUnique({
@@ -465,7 +707,8 @@ export async function recomputeBracket(tournamentId: string) {
               scoreB: null,
               winnerId: null,
               status: 'SCHEDULED',
-              isBye: false
+              isBye: false,
+              sideDraw: Prisma.DbNull
             }
           })
           next.teamAId = teamAId
@@ -475,6 +718,7 @@ export async function recomputeBracket(tournamentId: string) {
           next.winnerId = null
           next.status = 'SCHEDULED'
           next.isBye = false
+          next.sideDraw = null
         }
 
         if (resolved) {
@@ -532,45 +776,29 @@ export async function recomputeBracket(tournamentId: string) {
       }
     }
 
-    // Keep tournament points in sync with finished matches.
     const freshMatches = await tx.match.findMany({
       where: { tournamentId }
     })
-    for (const match of freshMatches) {
-      const existingAward = await tx.pointEvent.findUnique({
-        where: { matchId: match.id }
-      })
-      const eligible =
-        match.status === 'FINISHED' &&
-        Boolean(match.winnerId) &&
-        !match.isBye &&
-        tournament.winPoints > 0
 
-      if (eligible) {
-        const meta = roundMeta(match.round, totalRounds)
-        const data = {
-          amount: tournament.winPoints,
-          category: 'MATCH',
-          reason: `Победа · ${meta.label}`,
-          seasonId: tournament.seasonId,
-          gameId: tournament.gameId,
-          teamId: match.winnerId,
-          playerId: null
-        }
-        if (existingAward) {
-          await tx.pointEvent.update({
-            where: { id: existingAward.id },
-            data
-          })
-        } else {
-          await tx.pointEvent.create({
-            data: { ...data, matchId: match.id }
-          })
-        }
-      } else if (existingAward) {
-        await tx.pointEvent.delete({ where: { id: existingAward.id } })
+    // Every active match keeps a site-generated CT/T draw in sync with its
+    // series format. A valid existing draw is preserved once it is generated.
+    for (const match of freshMatches) {
+      const ready =
+        match.status !== 'FINISHED' &&
+        !match.isBye &&
+        Boolean(match.teamAId && match.teamBId)
+      if (!ready) continue
+      if (!ensureSideDraw(match.sideDraw, match.bestOf)) {
+        const nextDraw = drawSides(match.bestOf)
+        await tx.match.update({
+          where: { id: match.id },
+          data: { sideDraw: nextDraw as unknown as Prisma.InputJsonValue }
+        })
+        match.sideDraw = nextDraw as unknown as Prisma.JsonValue
       }
     }
+
+    await syncTournamentAwards(tx, tournament, freshMatches, totalRounds)
 
     const finalMatch = freshMatches.find(
       (match) => match.round === totalRounds && match.slot === 0
@@ -670,6 +898,10 @@ export async function updateMatch(matchId: string, input: MatchUpdateInput) {
     isBye = false
   }
 
+  const participantsChanged =
+    teamAId !== match.teamAId || teamBId !== match.teamBId
+  const formatChanged = bestOf !== match.bestOf
+
   await prisma.match.update({
     where: { id: matchId },
     data: {
@@ -681,6 +913,11 @@ export async function updateMatch(matchId: string, input: MatchUpdateInput) {
       winnerId,
       isBye,
       bestOf,
+      ...(participantsChanged || formatChanged ? { sideDraw: Prisma.DbNull } : {}),
+      startedAt:
+        status === 'SCHEDULED' ? null : match.startedAt ?? new Date(),
+      finishedAt:
+        status === 'FINISHED' ? match.finishedAt ?? new Date() : null,
       scheduledAt:
         input.scheduledAt !== undefined
           ? input.scheduledAt

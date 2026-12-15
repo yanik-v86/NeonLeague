@@ -199,7 +199,11 @@ export function TeamProfileModal({
                 </div>
                 {team.players.length > 0 ? (
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {team.players.map((player) => (
+                    {team.players.map((player) => {
+                      const isCaptain =
+                        team.captainPlayerId === player.id ||
+                        (!team.captainPlayerId && team.captain === player.nickname)
+                      return (
                       <div
                         key={player.id}
                         className="flex items-center gap-3 border border-white/[0.07] bg-white/[0.02] px-3 py-2.5"
@@ -211,8 +215,15 @@ export function TeamProfileModal({
                           className="h-9 w-9"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="truncate font-display text-[12px] font-bold uppercase tracking-[0.08em] text-slate-200">
-                            {player.nickname}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate font-display text-[12px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                              {player.nickname}
+                            </span>
+                            {isCaptain && (
+                              <span className="border border-amber-300/35 bg-amber-300/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200">
+                                капитан
+                              </span>
+                            )}
                           </div>
                           <div className="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                             {[player.role, player.fullName].filter(Boolean).join(' · ')}
@@ -222,7 +233,8 @@ export function TeamProfileModal({
                           {player.points}
                         </div>
                       </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 ) : (
                   <p className="border border-dashed border-white/10 px-3 py-4 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">

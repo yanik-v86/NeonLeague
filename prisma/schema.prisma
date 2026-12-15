@@ -26,23 +26,42 @@ enum SeasonStatus {
 }
 
 model Game {
-  id          String       @id @default(cuid())
-  name        String
-  shortName   String?
-  slug        String       @unique
-  description String?
-  logoUrl     String?
-  coverUrl    String?
-  accentColor String       @default("#22d3ee")
-  isActive    Boolean      @default(true)
-  sortOrder   Int          @default(0)
-  tournaments Tournament[]
-  pointEvents PointEvent[]
-  seasons     SeasonGame[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id             String          @id @default(cuid())
+  name           String
+  shortName      String?
+  slug           String          @unique
+  description    String?
+  logoUrl        String?
+  coverUrl       String?
+  accentColor    String          @default("#22d3ee")
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  tournaments    Tournament[]
+  pointEvents    PointEvent[]
+  seasons        SeasonGame[]
+  apiClients     ApiClient[]
+  playerAccounts PlayerAccount[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([sortOrder])
+}
+
+/// A game server token used by the integration API. Only the SHA-256 hash of
+/// the token is stored; the plaintext is shown once when the key is created.
+model ApiClient {
+  id         String    @id @default(cuid())
+  name       String
+  gameId     String
+  game       Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  isActive   Boolean   @default(true)
+  lastUsedAt DateTime?
+  matches    Match[]   @relation("MatchApiClient")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([gameId])
 }
 
 model Season {
@@ -77,45 +96,70 @@ model SeasonGame {
 }
 
 model Team {
-  id           String            @id @default(cuid())
-  name         String
-  tag          String
-  city         String?
-  motto        String?
-  description  String?
-  logoUrl      String?
-  coverUrl     String?
-  accentColor  String            @default("#22d3ee")
-  captain      String?
-  seed         Int?
-  socials      Json?
-  players      Player[]
-  pointEvents  PointEvent[]
-  entries      TournamentEntry[]
-  homeMatches  Match[]           @relation("TeamA")
-  awayMatches  Match[]           @relation("TeamB")
-  wonMatches   Match[]           @relation("Winner")
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id              String            @id @default(cuid())
+  name            String
+  tag             String
+  city            String?
+  motto           String?
+  description     String?
+  logoUrl         String?
+  coverUrl        String?
+  accentColor     String            @default("#22d3ee")
+  captain         String?
+  captainPlayerId String?
+  captainPlayer   Player?           @relation("TeamCaptain", fields: [captainPlayerId], references: [id], onDelete: SetNull)
+  seed            Int?
+  socials         Json?
+  players         Player[]
+  pointEvents     PointEvent[]
+  entries         TournamentEntry[]
+  homeMatches     Match[]           @relation("TeamA")
+  awayMatches     Match[]           @relation("TeamB")
+  wonMatches      Match[]           @relation("Winner")
+  matchStats      MatchPlayerStat[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   @@index([seed])
+  @@index([captainPlayerId])
 }
 
 model Player {
-  id          String       @id @default(cuid())
+  id          String            @id @default(cuid())
   nickname    String
   fullName    String?
   role        String?
   country     String?
   photoUrl    String?
-  isActive    Boolean      @default(true)
+  isActive    Boolean           @default(true)
   teamId      String?
-  team        Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  team        Team?             @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  captainOf   Team[]            @relation("TeamCaptain")
+  accounts    PlayerAccount[]
   pointEvents PointEvent[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  matchStats  MatchPlayerStat[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 
   @@index([teamId])
+}
+
+/// External in-game identity for integration stats (SteamID64 for CS, UUID or nickname
+/// for Minecraft, or any custom identifier agreed with the game server). Optional:
+/// stats can also be reported by Player.id or roster nickname.
+model PlayerAccount {
+  id         String   @id @default(cuid())
+  playerId   String
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  gameId     String
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  externalId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([gameId, externalId])
+  @@unique([playerId, gameId])
+  @@index([playerId])
 }
 
 model PointEvent {
@@ -131,38 +175,51 @@ model PointEvent {
   team      Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   playerId  String?
   player    Player?  @relation(fields: [playerId], references: [id], onDelete: SetNull)
-  matchId   String?  @unique
+  matchId   String?
   match     Match?   @relation("MatchAward", fields: [matchId], references: [id], onDelete: SetNull)
+  // Stable key for automatically managed awards (team win, player stats,
+  // champion bonus). Manual awards leave it null.
+  dedupeKey String?  @unique
   createdAt DateTime @default(now())
 
   @@index([seasonId])
   @@index([gameId])
   @@index([teamId])
   @@index([playerId])
+  @@index([matchId])
   @@index([createdAt])
 }
 
 model Tournament {
-  id            String           @id @default(cuid())
-  seasonId      String
-  season        Season           @relation(fields: [seasonId], references: [id], onDelete: Cascade)
-  gameId        String
-  game          Game             @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  name          String
-  subtitle      String?
+  id                 String            @id @default(cuid())
+  seasonId           String
+  season             Season            @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  gameId             String
+  game               Game              @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  name               String
+  subtitle           String?
   // Free-form prize pool of this particular bracket (e.g. "₽ 500 000").
   // Empty means "use the event-wide value from Settings".
-  prizePool     String?
-  status        TournamentStatus @default(DRAFT)
-  bracketSize   Int              @default(8)
-  winPoints     Int              @default(3)
+  prizePool          String?
+  status             TournamentStatus  @default(DRAFT)
+  bracketSize        Int               @default(8)
+  winPoints          Int               @default(3)
+  // Integration API is opt-in per tournament: manual tournaments keep
+  // ignoring every game server even if the game has active API keys.
+  apiEnabled         Boolean           @default(false)
+  championPoints     Int               @default(0)
+  playerWinPoints    Int               @default(0)
+  playerKillPoints   Int               @default(0)
+  playerAssistPoints Int               @default(0)
+  playerDeathPoints  Int               @default(0)
+  playerMvpPoints    Int               @default(0)
   // bestOf per round, ordered from the final backwards (final, semis, quarters, R16, R32).
   // Default is the classic ladder: BO5 final/semis, BO3 earlier rounds.
-  bestOfByDepth String           @default("5,5,3,3,3")
-  entries       TournamentEntry[]
-  matches       Match[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  bestOfByDepth      String            @default("5,5,3,3,3")
+  entries            TournamentEntry[]
+  matches            Match[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   @@unique([seasonId, gameId])
   @@index([gameId])
@@ -181,29 +238,77 @@ model TournamentEntry {
 }
 
 model Match {
-  id           String     @id @default(cuid())
+  id           String            @id @default(cuid())
   tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournament   Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   round        Int
   slot         Int
   teamAId      String?
-  teamA        Team?      @relation("TeamA", fields: [teamAId], references: [id], onDelete: SetNull)
+  teamA        Team?             @relation("TeamA", fields: [teamAId], references: [id], onDelete: SetNull)
   teamBId      String?
-  teamB        Team?      @relation("TeamB", fields: [teamBId], references: [id], onDelete: SetNull)
+  teamB        Team?             @relation("TeamB", fields: [teamBId], references: [id], onDelete: SetNull)
   scoreA       Int?
   scoreB       Int?
   winnerId     String?
-  winner       Team?      @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
-  status       MatchStatus @default(SCHEDULED)
-  isBye        Boolean      @default(false)
-  bestOf       Int          @default(1)
+  winner       Team?             @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  status       MatchStatus       @default(SCHEDULED)
+  isBye        Boolean           @default(false)
+  bestOf       Int               @default(1)
   scheduledAt  DateTime?
-  award        PointEvent?  @relation("MatchAward")
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  awards       PointEvent[]      @relation("MatchAward")
+  // Side draw generated on the site as the match participants become known.
+  sideDraw     Json?
+  apiClientId  String?
+  apiClient    ApiClient?        @relation("MatchApiClient", fields: [apiClientId], references: [id], onDelete: SetNull)
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  lastSeenAt   DateTime?
+  maps         MatchMap[]
+  playerStats  MatchPlayerStat[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 
   @@unique([tournamentId, round, slot])
   @@index([tournamentId, round])
+  @@index([apiClientId])
+}
+
+model MatchMap {
+  id        String   @id @default(cuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  mapNumber Int
+  mapName   String?
+  scoreA    Int
+  scoreB    Int
+  sideA     String?
+  sideB     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([matchId, mapNumber])
+}
+
+model MatchPlayerStat {
+  id        String   @id @default(cuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  mapNumber Int
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  kills     Int      @default(0)
+  deaths    Int      @default(0)
+  assists   Int      @default(0)
+  mvp       Int      @default(0)
+  extra     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([matchId, mapNumber, playerId])
+  @@index([matchId])
+  @@index([playerId])
 }
 
 model Setting {

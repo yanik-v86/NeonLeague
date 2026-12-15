@@ -9,6 +9,7 @@ import {
   Gamepad2,
   Gauge,
   GitBranch,
+  KeyRound,
   LogOut,
   Settings,
   Shield,
@@ -28,6 +29,7 @@ const nav = [
   { href: '/admin/tournament', label: 'Турнир', icon: GitBranch },
   { href: '/admin/games', label: 'Игры', icon: Gamepad2 },
   { href: '/admin/seasons', label: 'Сезоны', icon: CalendarRange },
+  { href: '/admin/api', label: 'API серверы', icon: KeyRound },
   { href: '/admin/settings', label: 'Настройки', icon: Settings }
 ]
 

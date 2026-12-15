@@ -7,9 +7,12 @@ import useSWR from 'swr'
 import {
   AlertTriangle,
   Check,
+  Dices,
   Gamepad2,
   GitBranch,
+  KeyRound,
   Loader2,
+  PlugZap,
   RefreshCcw,
   Save,
   Shield,
@@ -97,10 +100,37 @@ function MatchEditor({
   const [teamAId, setTeamAId] = useState(match.teamA?.id || '')
   const [teamBId, setTeamBId] = useState(match.teamB?.id || '')
   const [saving, setSaving] = useState(false)
+  const [drawing, setDrawing] = useState(false)
+  const [releasing, setReleasing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
   const isFinal = match.round === totalRounds
+  const stale =
+    match.status === 'LIVE' &&
+    (!match.lastSeenAt ||
+      Date.now() - new Date(match.lastSeenAt).getTime() > 10 * 60 * 1000)
+  const aggregatedStats = new Map<
+    string,
+    { nickname: string; kills: number; deaths: number; assists: number; mvp: number }
+  >()
+  for (const stat of match.playerStats) {
+    const current = aggregatedStats.get(stat.playerId)
+    if (current) {
+      current.kills += stat.kills
+      current.deaths += stat.deaths
+      current.assists += stat.assists
+      current.mvp += stat.mvp
+    } else {
+      aggregatedStats.set(stat.playerId, {
+        nickname: stat.nickname,
+        kills: stat.kills,
+        deaths: stat.deaths,
+        assists: stat.assists,
+        mvp: stat.mvp
+      })
+    }
+  }
   const winnerInfo =
     scoreA !== '' && scoreB !== '' && Number(scoreA) !== Number(scoreB)
       ? Number(scoreA) > Number(scoreB)
@@ -141,6 +171,53 @@ function MatchEditor({
       setError('Сервер недоступен')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const rerollDraw = async () => {
+    setDrawing(true)
+    setError(null)
+    try {
+      const response = await fetch(`/api/admin/matches/${match.id}/draw`, {
+        method: 'POST'
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Не удалось провести жеребьёвку')
+        return
+      }
+      await onSaved()
+    } catch {
+      setError('Сервер недоступен')
+    } finally {
+      setDrawing(false)
+    }
+  }
+
+  const releaseMatch = async () => {
+    if (
+      !window.confirm(
+        'Освободить матч от игрового сервера? Матч вернётся в статус «запланирован», сохранённые карты и статистика останутся.'
+      )
+    ) {
+      return
+    }
+    setReleasing(true)
+    setError(null)
+    try {
+      const response = await fetch(`/api/admin/matches/${match.id}/release`, {
+        method: 'POST'
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Не удалось освободить матч')
+        return
+      }
+      await onSaved()
+    } catch {
+      setError('Сервер недоступен')
+    } finally {
+      setReleasing(false)
     }
   }
 
@@ -288,6 +365,135 @@ function MatchEditor({
         </div>
       </div>
 
+      {(match.apiClient || match.sideDraw?.length) && (
+        <div className="mt-2.5 space-y-1.5 border-t border-white/[0.05] pt-2">
+          {match.apiClient && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.12em]',
+                  stale ? 'text-rose-300' : 'text-cyan/80'
+                )}
+              >
+                <PlugZap className="h-3 w-3" />
+                API: {match.apiClient.name}
+                {stale ? ' · нет связи' : ''}
+              </span>
+              {match.status !== 'FINISHED' && (
+                <button
+                  type="button"
+                  onClick={() => void releaseMatch()}
+                  disabled={releasing || saving}
+                  className="inline-flex h-6 items-center gap-1 border border-amber-400/30 bg-amber-400/[0.05] px-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-amber-200 transition hover:bg-amber-400/10 disabled:opacity-50"
+                >
+                  {releasing ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <KeyRound className="h-3 w-3" />
+                  )}
+                  освободить
+                </button>
+              )}
+            </div>
+          )}
+          {match.sideDraw && match.sideDraw.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-slate-400">
+                жеребьёвка:{' '}
+                {match.sideDraw.map((entry) => (
+                  <span key={entry.mapNumber} className="mr-1.5 whitespace-nowrap">
+                    M{entry.mapNumber} {match.teamA?.tag ?? 'A'}:{entry.sideA}/
+                    {match.teamB?.tag ?? 'B'}:{entry.sideB}
+                  </span>
+                ))}
+              </div>
+              {match.status === 'SCHEDULED' && !match.isBye && match.teamA && match.teamB && (
+                <button
+                  type="button"
+                  onClick={() => void rerollDraw()}
+                  disabled={drawing || saving}
+                  className="inline-flex h-6 items-center gap-1 border border-white/10 px-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-cyan/40 hover:text-cyan disabled:opacity-50"
+                  title="Перегенерировать стороны"
+                >
+                  {drawing ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Dices className="h-3 w-3" />
+                  )}
+                  заново
+                </button>
+              )}
+            </div>
+          )}
+          {match.status === 'SCHEDULED' &&
+            !match.isBye &&
+            match.teamA &&
+            match.teamB &&
+            (!match.sideDraw || match.sideDraw.length === 0) && (
+              <button
+                type="button"
+                onClick={() => void rerollDraw()}
+                disabled={drawing || saving}
+                className="inline-flex h-6 items-center gap-1 border border-white/10 px-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-slate-300 transition hover:border-cyan/40 hover:text-cyan disabled:opacity-50"
+              >
+                {drawing ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Dices className="h-3 w-3" />
+                )}
+                провести жеребьёвку
+              </button>
+            )}
+        </div>
+      )}
+
+      {match.maps.length > 0 && (
+        <div className="mt-2 space-y-1 border-t border-white/[0.05] pt-2">
+          <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+            карты
+          </div>
+          {match.maps.map((map) => (
+            <div
+              key={map.mapNumber}
+              className="flex items-center justify-between gap-2 font-mono text-[11px] text-slate-300"
+            >
+              <span className="truncate">
+                M{map.mapNumber}
+                {map.mapName ? ` · ${map.mapName}` : ''}
+                {map.sideA && map.sideB
+                  ? ` · ${map.sideA}/${map.sideB}`
+                  : ''}
+              </span>
+              <span className="font-bold tabular-nums text-white">
+                {map.scoreA}:{map.scoreB}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {aggregatedStats.size > 0 && (
+        <details className="mt-2 border-t border-white/[0.05] pt-2">
+          <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400 transition hover:text-cyan">
+            статистика игроков ({aggregatedStats.size})
+          </summary>
+          <div className="mt-1.5 space-y-1">
+            {[...aggregatedStats.entries()].map(([playerId, stat]) => (
+              <div
+                key={playerId}
+                className="flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400"
+              >
+                <span className="truncate text-slate-300">{stat.nickname}</span>
+                <span className="whitespace-nowrap tabular-nums">
+                  {stat.kills}/{stat.deaths}/{stat.assists}
+                  {stat.mvp > 0 ? ` · MVP ${stat.mvp}` : ''}
+                </span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+
       {winnerInfo && status === 'FINISHED' && (
         <div className="mt-2 truncate font-mono text-[11px] uppercase tracking-[0.12em] text-lime/90">
           winner → {winnerInfo}
@@ -359,6 +565,25 @@ export function TournamentManager({
   const [status, setStatus] = useState(tournament?.status || 'DRAFT')
   const [bracketSize, setBracketSize] = useState(String(tournament?.bracketSize || 8))
   const [winPoints, setWinPoints] = useState(String(tournament?.winPoints ?? 3))
+  const [apiEnabled, setApiEnabled] = useState(tournament?.apiEnabled ?? false)
+  const [championPoints, setChampionPoints] = useState(
+    String(tournament?.championPoints ?? 0)
+  )
+  const [playerWinPoints, setPlayerWinPoints] = useState(
+    String(tournament?.playerWinPoints ?? 0)
+  )
+  const [playerKillPoints, setPlayerKillPoints] = useState(
+    String(tournament?.playerKillPoints ?? 0)
+  )
+  const [playerAssistPoints, setPlayerAssistPoints] = useState(
+    String(tournament?.playerAssistPoints ?? 0)
+  )
+  const [playerDeathPoints, setPlayerDeathPoints] = useState(
+    String(tournament?.playerDeathPoints ?? 0)
+  )
+  const [playerMvpPoints, setPlayerMvpPoints] = useState(
+    String(tournament?.playerMvpPoints ?? 0)
+  )
   const [formats, setFormats] = useState<number[]>(parseFormats(tournament?.bestOfByDepth))
   const [entryIds, setEntryIds] = useState<string[]>(
     tournament?.entries.map((entry) => entry.teamId) ?? []
@@ -380,6 +605,13 @@ export function TournamentManager({
     setStatus(tournament.status)
     setBracketSize(String(tournament.bracketSize))
     setWinPoints(String(tournament.winPoints))
+    setApiEnabled(tournament.apiEnabled ?? false)
+    setChampionPoints(String(tournament.championPoints ?? 0))
+    setPlayerWinPoints(String(tournament.playerWinPoints ?? 0))
+    setPlayerKillPoints(String(tournament.playerKillPoints ?? 0))
+    setPlayerAssistPoints(String(tournament.playerAssistPoints ?? 0))
+    setPlayerDeathPoints(String(tournament.playerDeathPoints ?? 0))
+    setPlayerMvpPoints(String(tournament.playerMvpPoints ?? 0))
     setFormats(parseFormats(tournament.bestOfByDepth))
     setEntryIds(tournament.entries.map((entry) => entry.teamId))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -461,6 +693,13 @@ export function TournamentManager({
           status,
           bracketSize: Number(bracketSize),
           winPoints: Number(winPoints),
+          apiEnabled,
+          championPoints: Number(championPoints || 0),
+          playerWinPoints: Number(playerWinPoints || 0),
+          playerKillPoints: Number(playerKillPoints || 0),
+          playerAssistPoints: Number(playerAssistPoints || 0),
+          playerDeathPoints: Number(playerDeathPoints || 0),
+          playerMvpPoints: Number(playerMvpPoints || 0),
           bestOfByDepth: formats,
           entries: entryIds.map((teamId, index) => ({ teamId, seed: index + 1 }))
         })
@@ -780,6 +1019,125 @@ export function TournamentManager({
               </p>
             </div>
 
+            <div className="border-t border-white/[0.06] pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="tournament-champion-points">
+                    Бонус за победу в турнире
+                  </label>
+                  <input
+                    id="tournament-champion-points"
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="input w-full font-mono"
+                    value={championPoints}
+                    onChange={(event) => setChampionPoints(event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="tournament-player-win-points">
+                    Игроку за победу
+                  </label>
+                  <input
+                    id="tournament-player-win-points"
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="input w-full font-mono"
+                    value={playerWinPoints}
+                    onChange={(event) => setPlayerWinPoints(event.target.value)}
+                  />
+                </div>
+              </div>
+              <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan/70">
+                начисление игрокам по статистике матчей
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="tournament-player-kill-points">
+                    За килл
+                  </label>
+                  <input
+                    id="tournament-player-kill-points"
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="input w-full font-mono"
+                    value={playerKillPoints}
+                    onChange={(event) => setPlayerKillPoints(event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="tournament-player-assist-points">
+                    За ассист
+                  </label>
+                  <input
+                    id="tournament-player-assist-points"
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="input w-full font-mono"
+                    value={playerAssistPoints}
+                    onChange={(event) => setPlayerAssistPoints(event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="tournament-player-death-points">
+                    За смерть
+                  </label>
+                  <input
+                    id="tournament-player-death-points"
+                    type="number"
+                    min={-100}
+                    max={100}
+                    className="input w-full font-mono"
+                    value={playerDeathPoints}
+                    onChange={(event) => setPlayerDeathPoints(event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="tournament-player-mvp-points">
+                    За MVP
+                  </label>
+                  <input
+                    id="tournament-player-mvp-points"
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="input w-full font-mono"
+                    value={playerMvpPoints}
+                    onChange={(event) => setPlayerMvpPoints(event.target.value)}
+                  />
+                </div>
+              </div>
+              <p className="mt-1.5 font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-slate-400">
+                «за смерть» может быть отрицательным · 0 — не начислять · баллы идут в
+                личный зачёт игрока
+              </p>
+            </div>
+
+            <div className="border-t border-white/[0.06] pt-4">
+              <label className="flex cursor-pointer items-start gap-3 border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  checked={apiEnabled}
+                  onChange={(event) => setApiEnabled(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-cyan"
+                />
+                <span>
+                  <span className="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-[0.08em] text-slate-200">
+                    <PlugZap className="h-3.5 w-3.5 text-cyan" />
+                    Разрешить управление через API
+                  </span>
+                  <span className="mt-1 block text-xs leading-relaxed text-slate-400">
+                    Сервер сможет забирать готовые матчи этого турнира, присылать карты и
+                    статистику. Ручное управление матчами остаётся доступным.
+                  </span>
+                </span>
+              </label>
+            </div>
+
             {message && (
               <div
                 className={cn(
@@ -817,8 +1175,10 @@ export function TournamentManager({
               </button>
             </div>
             <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-slate-400">
-              {entryIds.length} участников · сетка {bracketSize} · победа +{winPoints} б. ·{' '}
+              {entryIds.length} участников · сетка {bracketSize} · победа +{winPoints} б.
+              {' · '}
               {activePreset?.label ?? 'свой набор'}
+              {apiEnabled ? ' · API включён' : ' · ручной режим'}
             </p>
           </form>
         </AdminCard>
@@ -1001,7 +1361,7 @@ export function TournamentManager({
               <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
                 {round.matches.map((match) => (
                   <MatchEditor
-                    key={`${match.id}-${match.status}-${match.teamA?.id}-${match.teamB?.id}-${match.scoreA}-${match.scoreB}-${match.scheduledAt}`}
+                    key={`${match.id}-${match.status}-${match.teamA?.id}-${match.teamB?.id}-${match.scoreA}-${match.scoreB}-${match.scheduledAt}-${match.lastSeenAt}-${match.apiClient?.id ?? ''}-${match.maps.length}-${match.sideDraw?.map((entry) => entry.sideA).join('') ?? ''}`}
                     match={match}
                     totalRounds={tournament.totalRounds}
                     teams={teams}
