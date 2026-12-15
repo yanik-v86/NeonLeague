@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import useSWR from 'swr'
 import {
+  BarChart3,
   CalendarDays,
   ChevronRight,
   Crown,
@@ -19,6 +20,7 @@ import {
   Trophy,
   Zap
 } from 'lucide-react'
+import { MatchStatsModal } from '@/components/match-stats-modal'
 import { LiveBadge } from '@/components/realtime-provider'
 import { ScopeSwitcher } from '@/components/scope-switcher'
 import { TeamLogo } from '@/components/team-logo'
@@ -134,12 +136,14 @@ function MatchCard({
   match,
   isFinal,
   showConnector,
-  onOpenTeam
+  onOpenTeam,
+  onOpenMatch
 }: {
   match: MatchView
   isFinal: boolean
   showConnector: boolean
   onOpenTeam: (team: TeamRef) => void
+  onOpenMatch: (matchId: string) => void
 }) {
   const finished = match.status === 'FINISHED'
   const live = match.status === 'LIVE'
@@ -159,12 +163,18 @@ function MatchCard({
       {showConnector && (
         <span className="pointer-events-none absolute left-full top-1/2 hidden h-px w-3 bg-gradient-to-r from-cyan/40 to-transparent sm:block" />
       )}
-      <div className="flex items-center justify-between gap-2 px-0.5 pb-1.5">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
+      <button
+        type="button"
+        onClick={() => onOpenMatch(match.id)}
+        title="Открыть статистику матча"
+        aria-label={`Статистика матча ${String(match.slot + 1).padStart(2, '0')}`}
+        className="group/head flex w-full items-center justify-between gap-2 px-0.5 pb-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan/60"
+      >
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400 transition-colors group-hover/head:text-cyan">
           match {String(match.slot + 1).padStart(2, '0')}
           {match.isBye ? ' · bye' : ''}
         </span>
-        <div className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5">
           {isFinal && (
             <span
               className="font-mono text-[11px] uppercase tracking-[0.18em] text-magenta/80"
@@ -174,8 +184,9 @@ function MatchCard({
             </span>
           )}
           <StatusPill status={match.status} />
-        </div>
-      </div>
+          <BarChart3 className="h-3 w-3 text-slate-500 transition-colors group-hover/head:text-cyan" />
+        </span>
+      </button>
       <div className="space-y-1">
         <MatchTeamRow
           team={match.teamA}
@@ -219,10 +230,12 @@ function MatchCard({
 
 function Bracket({
   tournament,
-  onOpenTeam
+  onOpenTeam,
+  onOpenMatch
 }: {
   tournament: TournamentData
   onOpenTeam: (team: TeamRef) => void
+  onOpenMatch: (matchId: string) => void
 }) {
   const firstRoundMatches = tournament.rounds[0]?.matches.length ?? 4
   const bracketHeight = Math.max(540, firstRoundMatches * 142)
@@ -370,6 +383,7 @@ function Bracket({
                         isFinal={isFinal}
                         showConnector={!isFinal}
                         onOpenTeam={onOpenTeam}
+                        onOpenMatch={onOpenMatch}
                       />
                     ))}
                   </div>
@@ -724,6 +738,12 @@ export function TournamentScreen({
   const season = scope.season ?? tournament?.season ?? null
   const hasBracket = Boolean(tournament?.rounds.some((round) => round.matches.length))
   const [selectedTeam, setSelectedTeam] = useState<TeamRef | null>(null)
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null)
+  const selectedMatch = selectedMatchId
+    ? tournament?.rounds
+        .flatMap((round) => round.matches)
+        .find((match) => match.id === selectedMatchId) ?? null
+    : null
 
   const profileKey = selectedTeam
     ? `/api/public/teams/${selectedTeam.id}?season=${
@@ -738,8 +758,13 @@ export function TournamentScreen({
     keepPreviousData: false
   })
 
-  const openTeam = useCallback((team: TeamRef) => setSelectedTeam(team), [])
+  const openTeam = useCallback((team: TeamRef) => {
+    setSelectedMatchId(null)
+    setSelectedTeam(team)
+  }, [])
   const closeTeam = useCallback(() => setSelectedTeam(null), [])
+  const openMatch = useCallback((matchId: string) => setSelectedMatchId(matchId), [])
+  const closeMatch = useCallback(() => setSelectedMatchId(null), [])
 
   return (
     <div className="container-wide relative z-10 pb-10 pt-8 sm:pt-10">
@@ -837,7 +862,11 @@ export function TournamentScreen({
 
       {tournament && hasBracket ? (
         <>
-          <Bracket tournament={tournament} onOpenTeam={openTeam} />
+          <Bracket
+            tournament={tournament}
+            onOpenTeam={openTeam}
+            onOpenMatch={openMatch}
+          />
           <div className="mt-5 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
             <ResultsList tournament={tournament} onOpenTeam={openTeam} />
             <IntelPanel tournament={tournament} settings={settings} />
@@ -862,6 +891,13 @@ export function TournamentScreen({
           </Link>
         </div>
       )}
+
+      <MatchStatsModal
+        tournament={tournament}
+        match={selectedMatch}
+        onClose={closeMatch}
+        onOpenTeam={openTeam}
+      />
 
       <TeamProfileModal
         team={selectedTeam ? profile?.team ?? null : null}
