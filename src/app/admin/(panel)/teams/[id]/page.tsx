@@ -14,9 +14,14 @@ export default async function EditTeamPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const [team, seasonNumber] = await Promise.all([
+  const [team, seasonNumber, players] = await Promise.all([
     prisma.team.findUnique({ where: { id } }),
-    getCurrentSeasonNumber()
+    getCurrentSeasonNumber(),
+    prisma.player.findMany({
+      where: { teamId: id },
+      orderBy: { nickname: 'asc' },
+      select: { id: true, nickname: true }
+    })
   ])
   if (!team) notFound()
 
@@ -30,6 +35,7 @@ export default async function EditTeamPage({
       <TeamForm
         mode="edit"
         seasonNumber={seasonNumber}
+        players={players}
         initial={{
           id: team.id,
           name: team.name,
@@ -41,6 +47,7 @@ export default async function EditTeamPage({
           coverUrl: team.coverUrl || '',
           accentColor: team.accentColor,
           captain: team.captain || '',
+          captainPlayerId: team.captainPlayerId || '',
           seed: team.seed ? String(team.seed) : ''
         }}
       />

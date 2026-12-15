@@ -18,6 +18,13 @@ export type TeamOption = {
   accentColor: string
 }
 
+export type GameAccountOption = {
+  id: string
+  name: string
+  shortName: string | null
+  slug: string
+}
+
 export type PlayerFormValue = {
   id?: string
   nickname: string
@@ -43,15 +50,22 @@ export function PlayerForm({
   initial,
   mode,
   teams,
+  games,
+  accounts: initialAccounts = [],
   currentPoints
 }: {
   initial: PlayerFormValue
   mode: 'create' | 'edit'
   teams: TeamOption[]
+  games: GameAccountOption[]
+  accounts?: { gameId: string; externalId: string }[]
   currentPoints?: number
 }) {
   const router = useRouter()
   const [value, setValue] = useState<PlayerFormValue>(initial)
+  const [accounts, setAccounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(initialAccounts.map((account) => [account.gameId, account.externalId]))
+  )
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,7 +88,11 @@ export function PlayerForm({
         country: value.country || null,
         photoUrl: value.photoUrl || null,
         teamId: value.teamId || null,
-        isActive: value.isActive
+        isActive: value.isActive,
+        accounts: games.map((game) => ({
+          gameId: game.id,
+          externalId: (accounts[game.id] || '').trim()
+        }))
       }
       const response = await fetch(
         mode === 'create' ? '/api/admin/players' : `/api/admin/players/${value.id}`,
@@ -246,6 +264,54 @@ export function PlayerForm({
                 </span>
               </label>
             </div>
+          </div>
+        </AdminCard>
+
+        <AdminCard
+          title="Игровые аккаунты"
+          description="ID игрока на игровых серверах для интеграции по API"
+        >
+          <div className="space-y-4 p-4 sm:p-5">
+            <p className="text-xs leading-relaxed text-slate-400">
+              Сервер присылает статистику по игровому ID — сайт сопоставляет её с игроком
+              и начисляет баллы. Для Counter-Strike можно указать SteamID64 (начинается с
+              7656119…), для Minecraft — UUID или никнейм, либо любой свой идентификатор,
+              согласованный с игровым сервером. Поле можно оставить пустым: тогда сервер
+              сможет отправить статистику по ID игрока на сайте или никнейму из состава
+              матча.
+            </p>
+            {games.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                В каталоге пока нет игр — добавьте игру в разделе «Игры».
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {games.map((game) => (
+                  <div key={game.id}>
+                    <label className="label" htmlFor={`player-account-${game.id}`}>
+                      {game.shortName || game.name}
+                    </label>
+                    <input
+                      id={`player-account-${game.id}`}
+                      className="input font-mono text-xs"
+                      value={accounts[game.id] || ''}
+                      onChange={(event) =>
+                        setAccounts((current) => ({
+                          ...current,
+                          [game.id]: event.target.value
+                        }))
+                      }
+                      placeholder={
+                        game.slug.startsWith('cs')
+                          ? 'SteamID64 или свой ID'
+                          : 'UUID / никнейм / свой ID'
+                      }
+                      maxLength={120}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </AdminCard>
 

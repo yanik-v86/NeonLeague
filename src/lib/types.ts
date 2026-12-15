@@ -66,6 +66,7 @@ export type TeamStanding = {
   coverUrl: string | null
   accentColor: string
   captain: string | null
+  captainPlayerId: string | null
   total: number
   gain: number
   rank: number
@@ -124,6 +125,32 @@ export type LeaderboardData = {
   updatedAt: string
 }
 
+export type SideDrawEntryView = {
+  mapNumber: number
+  sideA: 'CT' | 'T'
+  sideB: 'CT' | 'T'
+}
+
+export type MatchMapView = {
+  mapNumber: number
+  mapName: string | null
+  scoreA: number
+  scoreB: number
+  sideA: string | null
+  sideB: string | null
+}
+
+export type MatchPlayerStatView = {
+  mapNumber: number
+  playerId: string
+  nickname: string
+  teamId: string
+  kills: number
+  deaths: number
+  assists: number
+  mvp: number
+}
+
 export type MatchView = {
   id: string
   round: number
@@ -135,6 +162,13 @@ export type MatchView = {
   scoreB: number | null
   winnerId: string | null
   scheduledAt: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  lastSeenAt: string | null
+  apiClient: { id: string; name: string } | null
+  sideDraw: SideDrawEntryView[] | null
+  maps: MatchMapView[]
+  playerStats: MatchPlayerStatView[]
   teamA: TeamRef | null
   teamB: TeamRef | null
 }
@@ -159,6 +193,13 @@ export type TournamentData = {
   status: TournamentStatusValue
   bracketSize: number
   winPoints: number
+  apiEnabled: boolean
+  championPoints: number
+  playerWinPoints: number
+  playerKillPoints: number
+  playerAssistPoints: number
+  playerDeathPoints: number
+  playerMvpPoints: number
   bestOfByDepth: string
   totalRounds: number
   rounds: BracketRound[]

@@ -21,7 +21,13 @@ export type TeamFormValue = {
   coverUrl: string
   accentColor: string
   captain: string
+  captainPlayerId: string
   seed: string
+}
+
+export type TeamPlayerOption = {
+  id: string
+  nickname: string
 }
 
 export const emptyTeam: TeamFormValue = {
@@ -34,17 +40,20 @@ export const emptyTeam: TeamFormValue = {
   coverUrl: '',
   accentColor: '#22d3ee',
   captain: '',
+  captainPlayerId: '',
   seed: ''
 }
 
 export function TeamForm({
   initial,
   mode,
-  seasonNumber = null
+  seasonNumber = null,
+  players = []
 }: {
   initial: TeamFormValue
   mode: 'create' | 'edit'
   seasonNumber?: number | null
+  players?: TeamPlayerOption[]
 }) {
   const router = useRouter()
   const [value, setValue] = useState<TeamFormValue>(initial)
@@ -57,6 +66,28 @@ export function TeamForm({
 
   const set = <K extends keyof TeamFormValue>(key: K, next: TeamFormValue[K]) =>
     setValue((current) => ({ ...current, [key]: next }))
+
+  const selectCaptain = (playerId: string) => {
+    setValue((current) => {
+      const player = players.find((item) => item.id === playerId)
+      return {
+        ...current,
+        captainPlayerId: playerId,
+        captain: player ? player.nickname : current.captain
+      }
+    })
+  }
+
+  const changeCaptainText = (next: string) => {
+    setValue((current) => {
+      const selected = players.find((item) => item.id === current.captainPlayerId)
+      return {
+        ...current,
+        captain: next,
+        captainPlayerId: selected && selected.nickname === next ? current.captainPlayerId : ''
+      }
+    })
+  }
 
   const generateArt = async (kind: 'logo' | 'cover') => {
     if (!value.name.trim() || !value.tag.trim()) {
@@ -133,6 +164,7 @@ export function TeamForm({
         coverUrl: value.coverUrl || null,
         accentColor: value.accentColor,
         captain: value.captain || null,
+        captainPlayerId: value.captainPlayerId || null,
         seed: value.seed ? Number(value.seed) : null
       }
       const response = await fetch(
@@ -241,18 +273,43 @@ export function TeamForm({
                 maxLength={80}
               />
             </div>
+            {players.length > 0 && (
+              <div>
+                <label className="label" htmlFor="team-captain-player">
+                  Капитан из состава
+                </label>
+                <select
+                  id="team-captain-player"
+                  className="select"
+                  value={value.captainPlayerId}
+                  onChange={(event) => selectCaptain(event.target.value)}
+                >
+                  <option value="">— не выбран —</option>
+                  {players.map((player) => (
+                    <option key={player.id} value={player.id}>
+                      {player.nickname}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label className="label" htmlFor="team-captain">
-                Капитан
+                {players.length > 0 ? 'Капитан (подпись)' : 'Капитан'}
               </label>
               <input
                 id="team-captain"
                 className="input"
                 value={value.captain}
-                onChange={(event) => set('captain', event.target.value)}
+                onChange={(event) => changeCaptainText(event.target.value)}
                 placeholder="Никнейм капитана"
                 maxLength={80}
               />
+              <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                {players.length > 0
+                  ? 'выберите игрока из состава или впишите имя текстом'
+                  : 'добавьте игроков в команду, чтобы выбрать капитана из состава'}
+              </p>
             </div>
             <div className="sm:col-span-2">
               <label className="label">Акцентный цвет</label>

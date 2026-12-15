@@ -12,6 +12,7 @@ export function teamData(input: TeamInput) {
     coverUrl: input.coverUrl || null,
     accentColor: input.accentColor,
     captain: input.captain || null,
+    captainPlayerId: input.captainPlayerId || null,
     seed: input.seed ?? null,
     ...(input.socials && Object.values(input.socials).some(Boolean)
       ? { socials: input.socials as Prisma.InputJsonValue }

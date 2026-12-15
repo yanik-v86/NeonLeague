@@ -35,6 +35,7 @@ export const teamSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, 'Цвет должен быть в формате #22d3ee')
     .default('#22d3ee'),
   captain: optionalText(80),
+  captainPlayerId: optionalText(60),
   seed: z
     .number()
     .int('Посев должен быть целым числом')
@@ -53,6 +54,11 @@ export const teamSchema = z.object({
     .nullable()
 })
 
+export const playerAccountSchema = z.object({
+  gameId: z.string().trim().min(1).max(60),
+  externalId: z.string().trim().max(120)
+})
+
 export const playerSchema = z.object({
   nickname: z.string().trim().min(2, 'Никнейм: минимум 2 символа').max(40),
   fullName: optionalText(100),
@@ -60,7 +66,17 @@ export const playerSchema = z.object({
   country: optionalText(60),
   photoUrl: imageUrl,
   teamId: optionalText(60),
-  isActive: z.boolean().optional().default(true)
+  isActive: z.boolean().optional().default(true),
+  accounts: z.array(playerAccountSchema).max(100).optional()
+})
+
+export const apiClientSchema = z.object({
+  name: z.string().trim().min(2, 'Название сервера: минимум 2 символа').max(80),
+  gameId: z.string().trim().min(1, 'Выберите игру')
+})
+
+export const apiClientUpdateSchema = z.object({
+  isActive: z.boolean()
 })
 
 export const pointSchema = z.object({
@@ -136,6 +152,13 @@ export const tournamentSchema = z.object({
     .refine((value) => [2, 4, 8, 16, 32].includes(value), 'Размер сетки: 2, 4, 8, 16 или 32')
     .optional(),
   winPoints: z.number().int().min(0).max(100).optional(),
+  apiEnabled: z.boolean().optional(),
+  championPoints: z.number().int().min(0).max(100).optional(),
+  playerWinPoints: z.number().int().min(0).max(100).optional(),
+  playerKillPoints: z.number().int().min(0).max(100).optional(),
+  playerAssistPoints: z.number().int().min(0).max(100).optional(),
+  playerDeathPoints: z.number().int().min(-100).max(100).optional(),
+  playerMvpPoints: z.number().int().min(0).max(100).optional(),
   bestOfByDepth: z
     .array(
       z
@@ -155,6 +178,30 @@ export const createTournamentSchema = z.object({
 
 export const tournamentActionSchema = z.object({
   tournamentId: z.string().trim().min(1, 'Турнир не выбран')
+})
+
+const integrationPlayerStatSchema = z
+  .object({
+    externalId: optionalText(120),
+    playerId: optionalText(120),
+    nickname: optionalText(120),
+    kills: z.number().int().min(0).max(100000).optional().default(0),
+    deaths: z.number().int().min(0).max(100000).optional().default(0),
+    assists: z.number().int().min(0).max(100000).optional().default(0),
+    mvp: z.number().int().min(0).max(1000).optional().default(0)
+  })
+  .refine(
+    (value) => Boolean(value.externalId || value.playerId || value.nickname),
+    'Укажите один из идентификаторов игрока: externalId, playerId или nickname'
+  )
+
+export const integrationMapSchema = z.object({
+  mapName: optionalText(80),
+  scoreA: z.number().int('Счёт должен быть целым').min(0).max(999),
+  scoreB: z.number().int('Счёт должен быть целым').min(0).max(999),
+  sideA: z.enum(['CT', 'T']).optional().nullable(),
+  sideB: z.enum(['CT', 'T']).optional().nullable(),
+  players: z.array(integrationPlayerStatSchema).max(64).optional().default([])
 })
 
 export const settingsSchema = z.object({
@@ -177,3 +224,5 @@ export type TournamentEntryInput = z.infer<typeof tournamentEntrySchema>
 export type GameInput = z.infer<typeof gameSchema>
 export type SeasonInput = z.infer<typeof seasonSchema>
 export type SettingsInput = z.infer<typeof settingsSchema>
+export type ApiClientInput = z.infer<typeof apiClientSchema>
+export type IntegrationMapInput = z.infer<typeof integrationMapSchema>

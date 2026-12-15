@@ -7,10 +7,16 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Новый игрок' }
 
 export default async function NewPlayerPage() {
-  const teams = await prisma.team.findMany({
-    orderBy: [{ seed: 'asc' }, { name: 'asc' }],
-    select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
-  })
+  const [teams, games] = await Promise.all([
+    prisma.team.findMany({
+      orderBy: [{ seed: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true, tag: true, logoUrl: true, accentColor: true }
+    }),
+    prisma.game.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true, shortName: true, slug: true }
+    })
+  ])
 
   return (
     <>
@@ -19,7 +25,7 @@ export default async function NewPlayerPage() {
         title="Новый игрок"
         description="Добавьте участника, назначьте команду и загрузите фотографию."
       />
-      <PlayerForm initial={emptyPlayer} mode="create" teams={teams} />
+      <PlayerForm initial={emptyPlayer} mode="create" teams={teams} games={games} />
     </>
   )
 }

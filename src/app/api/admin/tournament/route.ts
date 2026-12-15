@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { adminGuard } from '@/lib/auth'
@@ -83,6 +84,18 @@ export async function PATCH(request: Request) {
       }
     }
 
+    const scoringChanged = (
+      [
+        'winPoints',
+        'championPoints',
+        'playerWinPoints',
+        'playerKillPoints',
+        'playerAssistPoints',
+        'playerDeathPoints',
+        'playerMvpPoints'
+      ] as const
+    ).some((key) => input[key] !== undefined && input[key] !== tournament[key])
+
     const updated = await prisma.$transaction(async (tx) => {
       const saved = await tx.tournament.update({
         where: { id: input.id },
@@ -93,6 +106,13 @@ export async function PATCH(request: Request) {
           status: input.status ?? tournament.status,
           bracketSize,
           winPoints: input.winPoints ?? tournament.winPoints,
+          apiEnabled: input.apiEnabled ?? tournament.apiEnabled,
+          championPoints: input.championPoints ?? tournament.championPoints,
+          playerWinPoints: input.playerWinPoints ?? tournament.playerWinPoints,
+          playerKillPoints: input.playerKillPoints ?? tournament.playerKillPoints,
+          playerAssistPoints: input.playerAssistPoints ?? tournament.playerAssistPoints,
+          playerDeathPoints: input.playerDeathPoints ?? tournament.playerDeathPoints,
+          playerMvpPoints: input.playerMvpPoints ?? tournament.playerMvpPoints,
           bestOfByDepth: input.bestOfByDepth
             ? input.bestOfByDepth.join(',')
             : tournament.bestOfByDepth
@@ -142,14 +162,17 @@ export async function PATCH(request: Request) {
         if (pending.length > 0) {
           await prisma.$transaction(
             pending.map((match) =>
-              prisma.match.update({ where: { id: match.id }, data: { bestOf: match.bestOf } })
+              prisma.match.update({
+                where: { id: match.id },
+                data: { bestOf: match.bestOf, sideDraw: Prisma.DbNull }
+              })
             )
           )
         }
       }
     }
 
-    if (matchCount > 0 && input.winPoints !== undefined) {
+    if (matchCount > 0 && (scoringChanged || input.bestOfByDepth !== undefined)) {
       await recomputeBracket(updated.id)
     }
 

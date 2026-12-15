@@ -40,9 +40,9 @@ services:
       SEED_DEMO: ${SEED_DEMO:-true}
       PORT: 3000
     ports:
-      # The app is only reachable through Caddy; 127.0.0.1 keeps it available
-      # for local debugging without exposing the plain HTTP port.
-      - "127.0.0.1:${APP_PORT:-3000}:3000"
+      # Expose the app on all interfaces so it is reachable both locally and
+      # from the LAN at http://<host-ip>:$APP_PORT (Caddy is still used for HTTPS).
+      - "${APP_PORT:-3000}:3000"
     volumes:
       - ./data/uploads:/data/uploads
     healthcheck:
