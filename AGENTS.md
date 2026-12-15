@@ -160,6 +160,7 @@ docker/caddy/Caddyfile       # HTTPS reverse proxy для публичного �
 scripts/generate-demo-assets.mjs  # генерация SVG-логотипов/обложек игр и команд в public/demo
 public/demo/                 # демо-ассеты (avatars, covers, logos)
 data/uploads/                # локальные загрузки (в git не попадает)
+docs/                        # API.md и скриншоты для README (docs/screenshots)
 ```
 
 ## Модель данных (`prisma/schema.prisma`)
