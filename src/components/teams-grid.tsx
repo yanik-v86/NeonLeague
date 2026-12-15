@@ -234,12 +234,12 @@ export function TeamsGrid({ initialData }: { initialData: LeaderboardData }) {
         <div className="panel flex flex-col items-center gap-3 px-6 py-16 text-center">
           <Users className="h-8 w-8 text-cyan/70" />
           <p className="font-display text-sm uppercase tracking-[0.16em] text-slate-300">
-            {query ? 'Ничего не найдено' : 'Команды ещё не добавлены'}
+            {query ? 'Ничего не найдено' : 'Составы ещё не объявлены'}
           </p>
           <p className="max-w-md text-sm text-slate-400">
             {query
               ? 'Попробуйте изменить поисковый запрос.'
-              : 'Создайте первую команду в панели администратора.'}
+              : 'Список участников появится, как только команды будут объявлены.'}
           </p>
         </div>
       )}

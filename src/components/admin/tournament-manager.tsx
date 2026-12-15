@@ -558,6 +558,7 @@ export function TournamentManager({
   )
   const tournament = data?.tournament ?? null
   const scope = initialScope
+  const seasonArchived = scope.season?.status === 'FINISHED'
 
   const [name, setName] = useState(tournament?.name || 'PLAYOFFS')
   const [subtitle, setSubtitle] = useState(tournament?.subtitle || '')
@@ -824,19 +825,26 @@ export function TournamentManager({
               сформируйте сетку. На один сезон у игры приходится один турнир.
             </p>
             {scope.season && scope.game ? (
-              <button
-                type="button"
-                onClick={create}
-                className="btn-primary mt-1"
-                disabled={creating}
-              >
-                {creating ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <GitBranch className="h-3.5 w-3.5" />
-                )}
-                Создать турнир
-              </button>
+              seasonArchived ? (
+                <p className="mt-1 max-w-md border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2 text-xs text-amber-200">
+                  Сезон в архиве. Создавать турниры в завершённом сезоне нельзя —
+                  верните сезон в статус «Live» на странице «Сезоны».
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={create}
+                  className="btn-primary mt-1"
+                  disabled={creating}
+                >
+                  {creating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <GitBranch className="h-3.5 w-3.5" />
+                  )}
+                  Создать турнир
+                </button>
+              )
             ) : (
               <Link href="/admin/games" className="btn-primary mt-1">
                 Добавить игру
@@ -1164,7 +1172,12 @@ export function TournamentManager({
                 type="button"
                 onClick={generate}
                 className="btn-primary"
-                disabled={generating}
+                disabled={generating || seasonArchived}
+                title={
+                  seasonArchived
+                    ? 'Сезон в архиве — формировать сетку нельзя'
+                    : undefined
+                }
               >
                 {generating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1174,6 +1187,12 @@ export function TournamentManager({
                 {hasMatches ? 'Пересоздать' : 'Сформировать сетку'}
               </button>
             </div>
+            {seasonArchived && (
+              <p className="border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2 text-xs text-amber-200">
+                Сезон в архиве. Формировать и пересоздавать сетку в завершённом сезоне
+                нельзя — верните сезон в статус «Live» на странице «Сезоны».
+              </p>
+            )}
             <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-slate-400">
               {entryIds.length} участников · сетка {bracketSize} · победа +{winPoints} б.
               {' · '}

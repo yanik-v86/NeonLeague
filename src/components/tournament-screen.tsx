@@ -2,12 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Link from 'next/link'
 import useSWR from 'swr'
 import {
   BarChart3,
   CalendarDays,
-  ChevronRight,
   Crown,
   Gamepad2,
   GitBranch,
@@ -230,15 +228,42 @@ function MatchCard({
 
 function Bracket({
   tournament,
+  gameName,
   onOpenTeam,
   onOpenMatch
 }: {
   tournament: TournamentData
+  gameName: string | null
   onOpenTeam: (team: TeamRef) => void
   onOpenMatch: (matchId: string) => void
 }) {
   const firstRoundMatches = tournament.rounds[0]?.matches.length ?? 4
   const bracketHeight = Math.max(540, firstRoundMatches * 142)
+  const champion = tournament.champion
+  const championStats = champion
+    ? (() => {
+        const matches = tournament.rounds.flatMap((round) => round.matches)
+        const wins = matches.filter(
+          (match) =>
+            match.status === 'FINISHED' &&
+            !match.isBye &&
+            match.winnerId === champion.id
+        ).length
+        const points = wins * tournament.winPoints + tournament.championPoints
+        const playedMaps = matches
+          .filter((match) => !match.isBye)
+          .flatMap((match) => match.maps.map((map) => ({ match, map })))
+        const totalMaps = playedMaps.length
+        const mapWins = playedMaps.filter(({ match, map }) => {
+          if (match.status !== 'FINISHED') return false
+          const isTeamA = match.teamA?.id === champion.id
+          const isTeamB = match.teamB?.id === champion.id
+          if (!isTeamA && !isTeamB) return false
+          return isTeamA ? map.scoreA > map.scoreB : map.scoreB > map.scoreA
+        }).length
+        return { wins, mapWins, totalMaps, points }
+      })()
+    : null
   const [expanded, setExpanded] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [host, setHost] = useState<HTMLDivElement | null>(null)
@@ -316,6 +341,16 @@ function Bracket({
           <span className="bracket-light bracket-light-magenta" />
           <span className="bracket-light bracket-light-lime" />
         </div>
+        {gameName && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 flex items-end justify-end overflow-hidden p-6"
+          >
+            <span className="select-none whitespace-nowrap text-right font-display text-[clamp(3rem,10vw,8rem)] font-black uppercase leading-none tracking-[0.08em] text-cyan/[0.045]">
+              {gameName}
+            </span>
+          </div>
+        )}
         <div
           className={cn(
             'scrollbar-thin relative z-[1] h-full overflow-x-auto',
@@ -381,7 +416,7 @@ function Bracket({
                         key={match.id}
                         match={match}
                         isFinal={isFinal}
-                        showConnector={!isFinal}
+                        showConnector={!isFinal || Boolean(champion)}
                         onOpenTeam={onOpenTeam}
                         onOpenMatch={onOpenMatch}
                       />
@@ -390,6 +425,91 @@ function Bracket({
                 </div>
               )
             })}
+            {champion && (
+              <div
+                className={cn(
+                  'flex shrink-0 flex-col',
+                  expanded
+                    ? 'w-[240px] sm:w-[270px] lg:w-[300px]'
+                    : 'w-[220px] sm:w-[240px]'
+                )}
+              >
+                <div className="mb-3 flex h-[52px] items-end justify-between border-b border-amber-300/25 pb-2">
+                  <div>
+                    <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/80">
+                      champion
+                    </div>
+                    <div className="mt-0.5 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-amber-200">
+                      победитель
+                    </div>
+                  </div>
+                  <Crown className="h-4 w-4 text-amber-300" />
+                </div>
+                <div
+                  className={cn(
+                    'flex flex-col justify-center py-1',
+                    expanded && 'flex-1'
+                  )}
+                  style={{ minHeight: bracketHeight }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenTeam(champion)}
+                    title={`Открыть профиль команды ${champion.name}`}
+                    className="relative w-full overflow-hidden border border-amber-300/35 bg-abyss/90 p-3 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan/60"
+                    style={{
+                      background: `radial-gradient(ellipse 90% 100% at 50% 0%, ${hexToRgba(champion.accentColor, 0.22)}, transparent 65%), var(--panel-strong)`
+                    }}
+                  >
+                    <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/70 to-transparent" />
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200/90">
+                      <Trophy className="h-3 w-3" />
+                      победитель турнира
+                    </span>
+                    <span className="mt-3 flex items-center gap-3">
+                      <TeamLogo
+                        name={champion.name}
+                        tag={champion.tag}
+                        logoUrl={champion.logoUrl}
+                        accentColor={champion.accentColor}
+                        className="h-12 w-12 rounded-[3px]"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-display text-sm font-black uppercase tracking-[0.06em] text-white">
+                          {champion.name}
+                        </span>
+                        <span className="mt-0.5 block font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                          {champion.tag}
+                        </span>
+                      </span>
+                    </span>
+                    {championStats && (
+                      <span className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-2.5">
+                        <span className="block">
+                          <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                            очки
+                          </span>
+                          <span className="mt-0.5 block font-display text-sm font-black tabular-nums text-amber-200">
+                            +{championStats.points}
+                          </span>
+                        </span>
+                        <span
+                          className="block"
+                          title="Победы на картах из всех сыгранных карт турнира"
+                        >
+                          <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                            победы / карты
+                          </span>
+                          <span className="mt-0.5 block font-display text-sm font-black tabular-nums text-white">
+                            {championStats.mapWins} / {championStats.totalMaps}
+                          </span>
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -864,6 +984,7 @@ export function TournamentScreen({
         <>
           <Bracket
             tournament={tournament}
+            gameName={game?.name ?? null}
             onOpenTeam={openTeam}
             onOpenMatch={openMatch}
           />
@@ -873,22 +994,15 @@ export function TournamentScreen({
           </div>
         </>
       ) : (
-        <div className="panel flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+        <div className="panel flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
           <GitBranch className="h-10 w-10 text-cyan/70" />
-          <div>
-            <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-slate-200">
-              {game ? `Турнир по ${game.name} ещё не создан` : 'Сетка ещё не сформирована'}
-            </p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
-              Создайте турнир для этой игры в панели администратора, отметьте участников и
-              сформируйте сетку. После этого матчи и движение команд до финала появятся
-              здесь автоматически.
-            </p>
-          </div>
-          <Link href="/admin/tournament" className="btn-primary">
-            Управление турниром
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
+          <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-slate-200">
+            Сетка ещё не сформирована
+          </p>
+          <p className="mx-auto max-w-md text-sm text-slate-400">
+            Пары плей-офф ещё не объявлены — матчи и движение команд до финала появятся
+            здесь автоматически.
+          </p>
         </div>
       )}
 

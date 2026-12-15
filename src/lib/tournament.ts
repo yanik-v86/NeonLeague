@@ -230,6 +230,9 @@ export async function createTournament(seasonId: string, gameId: string) {
   ])
   if (!season) throw new Error('Сезон не найден')
   if (!game) throw new Error('Игра не найдена')
+  if (season.status === 'FINISHED') {
+    throw new Error('Сезон в архиве — создавать в нём турниры нельзя')
+  }
 
   // The season defines which disciplines it hosts. Seasons without any
   // assignment (legacy rows) keep accepting every game.
@@ -291,9 +294,13 @@ const validSizes = [2, 4, 8, 16, 32]
 
 export async function generateBracket(tournamentId: string) {
   const tournament = await prisma.tournament.findUnique({
-    where: { id: tournamentId }
+    where: { id: tournamentId },
+    include: { season: { select: { status: true } } }
   })
   if (!tournament) throw new Error('Турнир не найден')
+  if (tournament.season.status === 'FINISHED') {
+    throw new Error('Сезон в архиве — формировать сетку нельзя')
+  }
   if (!validSizes.includes(tournament.bracketSize)) {
     throw new Error('Размер сетки должен быть 2, 4, 8, 16 или 32 команды')
   }
